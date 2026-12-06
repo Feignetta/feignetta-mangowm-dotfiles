@@ -1,0 +1,14 @@
+@import "theme.rasi"
+
+/* A wider, taller list for emoji names; palette and font stay shared with the launcher. */
+window {
+    width:                      560px;
+}
+
+listview {
+    lines:                      12;
+}
+
+entry {
+    placeholder:                "search emoji";
+}

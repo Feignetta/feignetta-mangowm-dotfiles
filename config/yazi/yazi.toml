@@ -1,0 +1,9 @@
+# Managed by victoria-mangowm-dotfiles. Personal overrides belong in
+# ~/.config/yazi/local.toml if your Yazi version supports it.
+[mgr]
+show_hidden = false
+ratio = [1, 3, 4]
+linemode = "size"
+
+[preview]
+wrap = "yes"

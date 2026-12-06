@@ -1,0 +1,22 @@
+{
+  "base": "dark",
+  "colors": {
+    "window": "{{colors.surface.default.hex}}",
+    "panel": "{{colors.surface.default.hex}}",
+    "surface": "{{colors.surface_container_lowest.default.hex}}",
+    "surface_hover": "{{colors.outline.default.hex}}",
+    "surface_active": "{{colors.primary.default.hex}}33",
+    "outline": "{{colors.on_surface.default.hex}}26",
+    "text": "{{colors.on_surface.default.hex}}",
+    "secondary": "{{colors.on_surface_variant.default.hex}}",
+    "dim": "{{colors.on_surface.default.hex}}80",
+    "accent": "{{colors.primary.default.hex}}",
+    "accent_hover": "{{colors.secondary_container.default.hex}}",
+    "on_accent": "{{colors.on_primary.default.hex}}",
+    "danger": "{{colors.error.default.hex}}",
+    "warning": "{{colors.tertiary.default.hex}}",
+    "overlay": "{{colors.surface.default.hex}}CC",
+    "shadow": "#00000066",
+    "tint": "{{colors.primary.default.hex}}18"
+  }
+}

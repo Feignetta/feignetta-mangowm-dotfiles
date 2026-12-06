@@ -1,0 +1,42 @@
+# Matugen 4.x: Material You palette for the Victoria desktop.
+# scripts/theme.py rewrites the output paths into a staging directory before
+# rendering, so an invalid template never replaces the active palette.
+[config]
+version_check = false
+fallback_color = "#B9413E"
+# Use each wallpaper's most dominant color. scripts/theme.py supplies its own
+# source flag and removes this value so per-wallpaper overrides can win.
+source_color_index = 0
+
+[config.wallpaper]
+# Waypaper/awww owns the wallpaper; Matugen only generates colors here.
+set = false
+command = "awww img {{ image }}"
+
+[templates.waybar]
+input_path = "~/.config/matugen/templates/waybar-colors.css"
+output_path = "~/.config/mango/waybar/colors.css"
+
+[templates.mango]
+input_path = "~/.config/matugen/templates/mango-colors.conf"
+output_path = "~/.config/mango/colors.conf"
+
+[templates.terminal]
+input_path = "~/.config/matugen/templates/terminal-colors.json"
+output_path = "~/.cache/wallust/victoria-palette.json"
+
+[templates.rofi]
+input_path = "~/.config/matugen/templates/rofi-colors.rasi"
+output_path = "~/.config/mango/config/rofi/colors.rasi"
+
+[templates.fuzzel]
+input_path = "~/.config/matugen/templates/fuzzel.ini"
+output_path = "~/.config/mango/config/fuzzel.ini"
+
+[templates.wlogout]
+input_path = "~/.config/matugen/templates/waybar-colors.css"
+output_path = "~/.config/wlogout/colors.css"
+
+[templates.spotifast]
+input_path = "~/.config/matugen/templates/spotifast.json"
+output_path = "~/.config/spotifast/themes/Victoria Wallust.json"

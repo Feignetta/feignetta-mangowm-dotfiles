@@ -1,0 +1,74 @@
+# Victoria Zsh configuration.
+# Managed by victoria-mangowm-dotfiles. Personal changes belong in
+# ~/.config/zsh/local.zsh (sourced at the end), not in this file.
+
+typeset -g POWERLEVEL9K_INSTANT_PROMPT=quiet
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+    source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+# Powerlevel10k ships as an Arch/AUR package or a small local clone.
+for __victoria_p10k in \
+    /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme \
+    /usr/share/zsh-theme-powerlevel10k-git/powerlevel10k.zsh-theme \
+    /usr/share/zsh-powerlevel10k/powerlevel10k.zsh-theme \
+    /usr/share/powerlevel10k/powerlevel10k.zsh-theme \
+    /run/current-system/sw/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme \
+    /run/current-system/sw/share/zsh-powerlevel10k/powerlevel10k.zsh-theme \
+    "$HOME/.local/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme"; do
+    if [[ -r "$__victoria_p10k" ]]; then
+        source "$__victoria_p10k"
+        break
+    fi
+done
+unset __victoria_p10k
+
+[[ -r "$HOME/.config/zsh/p10k.zsh" ]] && source "$HOME/.config/zsh/p10k.zsh"
+
+# The wallpaper palette is published by scripts/theme.py.
+[[ -r "$HOME/.config/zsh/conf.d/victoria-palette.zsh" ]] && source "$HOME/.config/zsh/conf.d/victoria-palette.zsh"
+
+HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
+mkdir -p "${HISTFILE:h}"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt append_history extended_history hist_expire_dups_first hist_ignore_dups hist_ignore_space \
+    hist_reduce_blanks hist_verify share_history inc_append_history
+
+setopt autocd interactive_comments no_beep prompt_subst
+bindkey -e
+
+autoload -Uz compinit && compinit
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+
+# Optional quality-of-life plugins, when their packages are installed.
+for __victoria_plugin in \
+    /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+    /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
+    if [[ -r "$__victoria_plugin" ]]; then
+        source "$__victoria_plugin"
+        break
+    fi
+done
+for __victoria_plugin in \
+    /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
+    /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh; do
+    if [[ -r "$__victoria_plugin" ]]; then
+        source "$__victoria_plugin"
+        break
+    fi
+done
+unset __victoria_plugin
+
+alias ls='ls --color=auto'
+alias ll='ls -lah --color=auto'
+alias grep='grep --color=auto'
+alias ff='fastfetch'
+
+if [[ -o interactive ]] && command -v fastfetch >/dev/null 2>&1; then
+    fastfetch
+fi
+
+[[ -r "$HOME/.config/zsh/local.zsh" ]] && source "$HOME/.config/zsh/local.zsh"
