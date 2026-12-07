@@ -162,24 +162,6 @@ def notify_error(message):
         pass
 
 
-def notify_success(selected, engine, elapsed, colors):
-    """Opt-in confirmation, enabled by creating CACHE/victoria-notify-success."""
-    if not (CACHE / 'victoria-notify-success').is_file():
-        return
-    if not os.environ.get('WAYLAND_DISPLAY') or not shutil.which('notify-send'):
-        return
-    label = engine.title() if engine else 'Fixed palette'
-    try:
-        subprocess.run(
-            ['notify-send', '-a', 'Victoria', '-u', 'low', '-t', '2500',
-             '-h', 'int:transient:1',
-             '-h', 'string:x-canonical-private-synchronous:victoria-theme', 'Colors updated',
-             f'{selected.name} · {label} · {elapsed:.2f}s\nBackground {colors["background"]}'],
-            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
-    except (OSError, subprocess.TimeoutExpired):
-        pass
-
-
 def cache_signature():
     """Fingerprint the renderer and templates so stale palettes are never reused."""
     digest = hashlib.sha256()
@@ -831,7 +813,6 @@ def picker_accent(colors):
 
 
 def apply(image=None, install=False, backend=None, if_stale=False):
-    started = time.monotonic()
     CACHE.mkdir(parents=True, exist_ok=True)
     with (CACHE / 'victoria.lock').open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -912,8 +893,6 @@ def apply(image=None, install=False, backend=None, if_stale=False):
                 pass
         label = engine.title() if engine else 'Fixed palette'
         print(f'{label}: Waybar, Mango, Fish, Zsh, Rofi, Fuzzel, wlogout, terminal and application colors generated from {selected.name}')
-        if not install:
-            notify_success(selected, engine, time.monotonic() - started, colors)
 
 
 def main():

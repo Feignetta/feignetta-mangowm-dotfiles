@@ -403,22 +403,16 @@ for template in config['templates'].values():
         self.assertIn('Theme colors failed', notification)
         self.assertIn('victoria.log', notification)
 
-    def test_success_notification_is_opt_in(self):
+    def test_success_never_sends_a_desktop_notification(self):
         self.run_theme('setup')
         image = self.mango / 'wallpaper/wallpaper.jpg'
         self.run_theme('apply', '--install', str(image))
         self.mock('notify-send', '#!/bin/sh\nprintf "%s\\n" "$@" > "$HOME/notify-args"\n')
         self.env['WAYLAND_DISPLAY'] = 'wayland-test'
-        self.run_theme('apply', str(image))
-        self.assertFalse((self.home / 'notify-args').exists())
+        # A leftover opt-in marker from older installs must not notify either.
         (self.cache / 'victoria-notify-success').write_text('')
         self.run_theme('apply', str(image))
-        notification = (self.home / 'notify-args').read_text()
-        self.assertIn('Colors updated', notification)
-        self.assertIn('wallpaper.jpg', notification)
-        self.assertIn('Background #111827', notification)
-        self.assertIn('int:transient:1', notification)
-        self.assertIn('x-canonical-private-synchronous', notification)
+        self.assertFalse((self.home / 'notify-args').exists())
 
     def test_second_apply_reuses_the_cached_palette(self):
         self.run_theme('setup')
