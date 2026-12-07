@@ -1,7 +1,7 @@
 #!/bin/sh
-# ~/.config/mango/autostart.sh — chamado pelo exec_once do config.conf
+# ~/.config/mango/autostart.sh — called by exec_once in config.conf
 
-# ---------- Ambiente ----------
+# ---------- Environment ----------
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
 export LANGUAGE=en
@@ -25,7 +25,7 @@ dbus-update-activation-environment \
     XCURSOR_SIZE
 
 
-# ---------- Áudio ----------
+# ---------- Audio ----------
 uid=$(id -u)
 # systemd distros (Arch, CachyOS, Fedora) socket-activate PipeWire as user units:
 # starting a second, unmanaged copy here leaves two daemons fighting and no
@@ -42,10 +42,10 @@ fi
 # D-Bus activates portals on demand with the environment imported above.
 # Do not kill/restart them or block login with fixed sleeps.
 
-# ---------- Script pessoal (opcional) ----------
+# ---------- Personal script (optional) ----------
 [ -f "$HOME/.local/bin/fix-volume.sh" ] && bash "$HOME/.local/bin/fix-volume.sh" &
 
-# ---------- Wallpaper (awww + waypaper; Matugen/Wallust roda via post_command) ----------
+# ---------- Wallpaper (awww + waypaper; Matugen/Wallust runs via post_command) ----------
 (
     bash "$HOME/.config/mango/scripts/wallpaper-start.sh"
     # Precompute after the initial palette is restored, then watch the folder.
@@ -56,7 +56,7 @@ fi
 # Catch wallpaper changes made without Waypaper's post-command.
 python3 "$HOME/.config/mango/scripts/wallpaper-watch.py" >/dev/null 2>&1 &
 
-# ---------- Barra, notificações e OSD ----------
+# ---------- Bar, notifications and OSD ----------
 # Notifications and the volume OSD come from the bar: Quickshell draws its own;
 # bar-launch.sh starts swaync + swayosd only for Waybar.
 
@@ -70,8 +70,8 @@ if command -v wl-paste >/dev/null 2>&1 && command -v cliphist >/dev/null 2>&1; t
     pgrep -u "$uid" -f 'wl-paste --type image --watch cliphist store' >/dev/null || wl-paste --type image --watch cliphist store >/dev/null 2>&1 &
 fi
 
-# ---------- Serviços auxiliares ----------
-# autenticação gráfica (pkexec etc.)
+# ---------- Auxiliary services ----------
+# graphical authentication (pkexec etc.)
 if command -v xfce-polkit >/dev/null 2>&1; then
     pgrep -u "$uid" -x xfce-polkit >/dev/null || xfce-polkit >/dev/null 2>&1 &
 elif [ -x /usr/lib/xfce-polkit/xfce-polkit ]; then
@@ -86,12 +86,12 @@ else
         fi
     done
 fi
-# não suspende enquanto toca áudio
+# does not suspend while audio is playing
 if command -v sway-audio-idle-inhibit >/dev/null 2>&1; then
     pgrep -u "$uid" -x sway-audio-idle-inhibit >/dev/null || sway-audio-idle-inhibit >/dev/null 2>&1 &
 fi
 
-# ---------- DPI do XWayland ----------
+# ---------- XWayland DPI ----------
 # Scale 1 is the portable default; customize DPI if needed.
 if [ -n "${DISPLAY:-}" ] && command -v xrdb >/dev/null 2>&1; then
     echo "Xft.dpi: 96" | xrdb -merge
