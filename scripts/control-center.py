@@ -34,9 +34,14 @@ def choose(title, entries):
     return entries[index][1] if 0 <= index < len(entries) else None
 
 
-def terminal(args):
-    if not shutil.which('kitty'): raise RuntimeError('Install kitty for interactive authentication.')
-    subprocess.Popen(['kitty', '--title', 'Victoria · Connection', '--hold', *args], start_new_session=True, env=ENV)
+def terminal(args, title='Victoria · Connection', hold=True, app_id=None):
+    if not shutil.which('kitty'): raise RuntimeError('Install kitty to open interactive terminal tools.')
+    command = ['kitty', '--title', title]
+    if app_id:
+        command += ['--class', app_id]
+    if hold:
+        command.append('--hold')
+    subprocess.Popen([*command, *args], start_new_session=True, env=ENV)
 
 
 def nm_fields(line):
@@ -69,22 +74,13 @@ def wifi():
 
 
 def bluetooth():
-    enabled='Powered: yes' in run(['bluetoothctl','show'])
-    entries=[('Turn Bluetooth off' if enabled else 'Turn Bluetooth on',('power',not enabled)),('Pair or manage devices…',('pair',None))]
-    for line in run(['bluetoothctl','devices','Paired']).splitlines():
-        match=re.match(r'Device ([0-9A-F:]{17}) (.*)',line,re.I)
-        if match:entries.append((match[2],('device',match[1])))
-    choice=choose('Bluetooth',entries)
-    if not choice:return
-    action,value=choice
-    if action=='power':run(['bluetoothctl','power','on' if value else 'off'])
-    elif action=='pair':
-        if not shutil.which('blueman-manager'):raise RuntimeError('Install blueman to pair devices with authentication dialogs.')
-        subprocess.Popen(['blueman-manager'],start_new_session=True)
-    else:
-        connected='Connected: yes' in run(['bluetoothctl','info',value])
-        operation=choose('Device',[('Disconnect' if connected else 'Connect','disconnect' if connected else 'connect')])
-        if operation:run(['bluetoothctl',operation,value],timeout=30)
+    if shutil.which('bluetui'):
+        terminal(['bluetui'], title='Victoria · Bluetooth', hold=False, app_id='bluetui')
+        return 'close'
+    if shutil.which('blueman-manager'):
+        subprocess.Popen(['blueman-manager'], start_new_session=True, env=ENV)
+        return 'close'
+    raise RuntimeError('Install bluetui (or blueman) to manage Bluetooth devices.')
 
 
 def audio(kind):
@@ -123,7 +119,8 @@ def main():
     while True:
         selected=choose('Control center',items)
         if selected is None:return
-        try:selected()
+        try:
+            if selected()=='close':return
         except (RuntimeError,OSError,subprocess.SubprocessError,json.JSONDecodeError) as exc:
             choose('Could not complete',[(str(exc),None)])
 

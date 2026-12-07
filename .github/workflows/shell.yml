@@ -11,9 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install shell and cursor test dependencies
-        run: sudo apt-get update -qq && sudo apt-get install -y fish python3-pil
+        run: sudo apt-get update -qq && sudo apt-get install -y fish zsh python3-pil
       - name: Install Wallust 3.5.1 for real template rendering
         run: cargo install wallust --version 3.5.1 --locked
+      - name: Install Matugen 4.2.0 for real template rendering
+        run: |
+          mkdir -p /tmp/matugen
+          curl -fsSL -o /tmp/matugen.tar.gz https://github.com/InioX/matugen/releases/download/v4.2.0/matugen-4.2.0-x86_64.tar.gz
+          tar -xzf /tmp/matugen.tar.gz -C /tmp/matugen
+          sudo install -m 755 /tmp/matugen/matugen /usr/local/bin/matugen
       - name: Isolated installer and launcher tests
         run: python3 -m unittest discover -s tests -v
       - name: Check whitespace

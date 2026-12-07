@@ -5,7 +5,7 @@
   "wallpaper_tool": "awww",
   "custom_command": "awww img ${VICTORIA_WALLPAPER_OUTPUT:+--outputs \"$VICTORIA_WALLPAPER_OUTPUT\"} \"$WALLPAPER\" --transition-type grow --transition-duration 1 --transition-fps 60",
   "post_apply": [
-    "bash \"$HOME/.config/mango/scripts/wallust-reload.sh\" \"$WALLPAPER_STILL\""
+    "bash \"$HOME/.config/mango/scripts/theme-reload.sh\" \"$WALLPAPER_STILL\""
   ],
   "notify_on_apply": false,
   "number_of_pictures": 7,

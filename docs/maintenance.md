@@ -6,7 +6,7 @@ Mantenha o checkout fora de `~/.config/mango`. Se você clonou diretamente nessa
 
 Execute `./install.sh --config-only --dry-run` para ver o plano e `./install.sh --config-only` para aplicar. Cada execução cria um diretório `~/.local/state/victoria/backups/install-*` (ou `$XDG_STATE_HOME/victoria/backups`) antes de alterar as configurações. O caminho é exibido no terminal. O estado do Waypaper em XDG_STATE_HOME também recebe backup.
 
-O modo copia apenas arquivos necessários à sessão, prepara o hook do Waypaper e gera a paleta se o Wallust estiver instalado. Não usa sudo, não instala pacotes e não altera serviços ou o gerenciador de login. Se a geração falhar, o comando retorna erro; consulte o log do Wallust e o backup exibido. Para configurar Materia/Kvantum e dependências, use a instalação completa.
+O modo copia apenas arquivos necessários à sessão, prepara o hook do Waypaper e gera a paleta se o Matugen ou o Wallust estiver instalado. Não usa sudo, não instala pacotes e não altera serviços ou o gerenciador de login. Se a geração falhar, o comando retorna erro; consulte `~/.cache/wallust/victoria.log` e o backup exibido. Para configurar Materia/Kvantum e dependências, use a instalação completa.
 
 ## Onde personalizar
 
@@ -18,9 +18,9 @@ O modo copia apenas arquivos necessários à sessão, prepara o hook do Waypaper
 
 Esses arquivos são preservados nas atualizações. Teclado e customizações gerais são carregados por último; as regras pessoais de monitor são carregadas **antes** das geradas, pois o Mango usa a primeira regra correspondente. O modo de configurações migra teclado e regras pessoais de monitor da instalação anterior quando ainda não existem overrides. O par exato de monitores padrão das versões antigas é substituído pela detecção; regras editadas são mantidas. A instalação completa aplica o teclado escolhido no menu; `custom.conf` continua tendo a palavra final.
 
-No modo de configurações, `apps.conf`, `bind.conf` e `env.conf` existentes também são preservados, com exceção de `XCURSOR_THEME` e das variáveis de idioma: o cursor é alinhado ao tema selecionado e disponível, e `LANG`, `LC_ALL`, `LANGUAGE`, `LC_MESSAGES` e `LC_TIME` são configuradas para inglês com UTF-8. A configuração da Waybar mantém seus módulos, sensores e ações de energia; apenas o nome antigo do script Cava é migrado. Para adotar novos atalhos padrão, compare seu arquivo com `config/mango/bind.conf` no checkout. Kitty, Fastfetch e as ações do wlogout existentes são mantidos. Os estilos gerenciados de menus e Waybar são atualizados; guarde personalizações de estilo no checkout ou no backup antes de atualizar.
+No modo de configurações, `apps.conf`, `bind.conf` e `env.conf` existentes também são preservados, e os valores que você alterou diretamente em `config.conf` continuam valendo (inclusive opções que não existem no checkout); novos padrões gerenciados são adicionados ao redor deles. A exceção é `XCURSOR_THEME`, junto das variáveis de idioma: o cursor é alinhado ao tema selecionado e disponível, e `LANG`, `LC_ALL`, `LANGUAGE`, `LC_MESSAGES` e `LC_TIME` são configuradas para inglês com UTF-8. A configuração da Waybar mantém seus módulos, sensores e ações de energia; apenas o nome antigo do script Cava é migrado. Para adotar novos atalhos padrão, compare seu arquivo com `config/mango/bind.conf` no checkout. Kitty, Fastfetch e as ações do wlogout existentes são mantidos. Os estilos gerenciados de menus e Waybar são atualizados; guarde personalizações de estilo no checkout ou no backup antes de atualizar.
 
-Não edite arquivos de cores gerados: altere os templates em `config/wallust/templates/` e reinstale as configurações. A paleta é renderizada em uma área temporária e validada antes de substituir os resultados. Rofi, Fuzzel e wlogout usam as cores novas na próxima abertura; Fish as aplica no próximo prompt.
+Não edite arquivos de cores gerados: altere os templates em `config/matugen/templates/` (Matugen) ou `config/wallust/templates/` (fallback) e reinstale as configurações. A paleta é renderizada em uma área temporária e validada antes de substituir os resultados. Rofi, Fuzzel e wlogout usam as cores novas na próxima abertura; Zsh e Fish as aplicam no próximo prompt. Neovim, Yazi, Cava, Btop, Bottom, Tmux e Fastfetch recebem blocos/temas gerenciados, com backup em `~/.local/state/victoria/theme-originals`. O motor é escolhido em **Victoria Settings → Personalize → Color engine**, por `color_backend` em `local/settings.json` ou pela variável `VICTORIA_COLOR_BACKEND`; `auto` prefere Matugen e usa Wallust como reserva.
 
 ## Detecção dos monitores
 
@@ -52,7 +52,7 @@ O padrão é `Animated-Mew-Cursor`, incluído e instalado nas duas modalidades. 
 
 `./install.sh --diagnose` é somente leitura. Retorna 1 se encontrar componentes ausentes, com instruções de correção. Ele verifica arquivos e comandos; não substitui um teste da sessão gráfica.
 
-`python3 -m unittest discover -s tests -v` executa testes isolados, sem instalar pacotes. Os testes com Fish e Wallust reais exigem esses binários; a CI os instala. Para validar Mango na sua máquina, use `mango -c ~/.config/mango/config.conf -p` antes de reiniciar a sessão.
+`python3 -m unittest discover -s tests -v` executa testes isolados, sem instalar pacotes. Os testes com Zsh, Wallust e Matugen reais exigem esses binários; a CI instala os disponíveis. Para validar Mango na sua máquina, use `mango -c ~/.config/mango/config.conf -p` antes de reiniciar a sessão.
 
 ## Melhorias futuras opcionais
 

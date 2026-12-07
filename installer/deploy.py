@@ -16,9 +16,12 @@ import monitors
 HOME = Path.home()
 CONFIG = HOME / '.config'
 MANGO = CONFIG / 'mango'
+SETTING = re.compile(r'^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$')
 MAPPING = {
     'config/quickshell': 'quickshell', 'config/hyprquickpaper': 'hyprquickpaper', 'config/mango': '.', 'config/hyprlock': 'config/hyprlock', 'config/swaync': 'config/swaync', 'config/waybar': 'waybar', 'scripts': 'scripts',
-    'wallpapers': 'wallpaper', 'config/wallust': 'config/wallust',
+    'wallpapers': 'wallpaper', 'config/wallust': 'config/wallust', 'config/matugen': 'config/matugen',
+    'config/zsh': 'config/zsh', 'config/yazi': 'config/yazi',
+    'config/qt5ct': 'config/qt5ct', 'config/qt6ct': 'config/qt6ct',
     'config/fish': 'config/fish', 'config/rofi': 'config/rofi',
     'config/fuzzel/fuzzel.ini': 'config/fuzzel.ini', 'config/wlogout': 'config/wlogout',
     'config/fastfetch': 'config/terminal_configs', 'themes': 'config',
@@ -48,6 +51,46 @@ def copy(source, target):
             Path(temporary).unlink(missing_ok=True)
 
 
+def preserve_config(target):
+    """Keep existing config.conf values on configuration-only updates.
+
+    The repository file supplies new defaults and comments; values already in
+    the user's file win, including settings that do not exist in the checkout
+    (for example mouse acceleration or master-stack preferences).
+    """
+    previous_path = MANGO / 'config.conf'
+    if not target.is_file() or not previous_path.is_file():
+        return
+    previous, order = {}, []
+    for line in previous_path.read_text().splitlines():
+        match = SETTING.match(line)
+        if not match:
+            continue
+        key = match.group(1)
+        previous.setdefault(key, []).append(line)
+        if key not in order:
+            order.append(key)
+    used, output = {}, []
+    for line in target.read_text().splitlines():
+        match = SETTING.match(line)
+        if match:
+            key = match.group(1)
+            index = used.get(key, 0)
+            values = previous.get(key, [])
+            if index < len(values):
+                line = values[index]
+            used[key] = index + 1
+        output.append(line)
+    extras = []
+    for key in order:
+        values = previous.get(key, [])
+        extras.extend(values[used.get(key, 0):])
+    if extras:
+        output.extend(['', '# Personal settings preserved from the previous config.conf.'])
+        output.extend(extras)
+    target.write_text('\n'.join(output).rstrip() + '\n')
+
+
 def stage(target, config_only=False):
     if ROOT == MANGO or MANGO in ROOT.parents:
         raise RuntimeError('Move the checkout outside ~/.config/mango before installing (for example ~/src/victoria-mangowm-dotfiles).')
@@ -75,7 +118,9 @@ def stage(target, config_only=False):
     # Remove only that exact untouched pair, never an edited personal layout.
     if monitors.legacy_defaults((local / 'monitor.conf').read_text()):
         (local / 'monitor.conf').write_text('# Personal monitor rules; preserved by the installer.\n')
-    monitors.configure(target / 'monitor.conf')
+    previous_monitor = MANGO / 'monitor.conf'
+    monitors.configure(target / 'monitor.conf',
+                       existing=previous_monitor if previous_monitor.is_file() else None)
     if config_only:
         for name in ('apps.conf', 'bind.conf', 'env.conf', 'rule.conf', 'waybar/config.jsonc'):
             if (MANGO / name).is_file():
@@ -83,6 +128,7 @@ def stage(target, config_only=False):
 
         bar = target / 'waybar/config.jsonc'
         bar.write_text(bar.read_text().replace('WaybarCava.sh', 'waybar-cava.sh'))
+        preserve_config(target / 'config.conf')
     # Migrate the known legacy personal-startup block into the preserved local directory.
     old_autostart = MANGO / 'autostart.sh'
     personal = local / 'autostart.sh'
@@ -140,10 +186,16 @@ def install():
         backup_root = Path(os.environ.get('XDG_STATE_HOME') or HOME / '.local/state') / 'victoria/backups'
         backup_root.mkdir(parents=True, exist_ok=True)
         backup = Path(tempfile.mkdtemp(prefix='install-', dir=backup_root))
-        for name in ('mango', 'wallust', 'waypaper', 'fish', 'wlogout', 'kitty', 'fastfetch', 'swaync', 'gtk-3.0', 'gtk-4.0', 'Kvantum', 'qt5ct', 'qt6ct'):
+        for name in ('mango', 'matugen', 'wallust', 'waypaper', 'zsh', 'wlogout', 'kitty',
+                     'fastfetch', 'swaync', 'gtk-3.0', 'gtk-4.0', 'Kvantum', 'qt5ct', 'qt6ct',
+                     'yazi', 'cava', 'btop', 'bottom', 'tmux'):
             source = CONFIG / name
             if source.exists():
                 shutil.copytree(source, backup / '.config' / name, symlinks=True)
+        for name in ('.zshrc', '.p10k.zsh'):
+            source = HOME / name
+            if source.exists():
+                copy(source, backup / name)
         icons = HOME / '.local/share/icons/Animated-Mew-Cursor'
         if icons.exists():
             shutil.copytree(icons, backup / '.local/share/icons/Animated-Mew-Cursor', symlinks=True)
@@ -169,10 +221,10 @@ def install():
         for name in ('style.css', 'colors.css'):
             copy(ROOT / 'config/wlogout' / name, CONFIG / 'wlogout' / name)
         subprocess.run([sys.executable, str(MANGO / 'scripts/theme.py'), 'setup'], check=True)
-        if shutil.which('wallust'):
+        if shutil.which('matugen') or shutil.which('wallust'):
             subprocess.run([sys.executable, str(MANGO / 'scripts/theme.py'), 'apply', '--install'], check=True)
         else:
-            print('Wallust is missing: fallback colors are installed. Install wallust, then run ~/.config/mango/scripts/wallust-reload.sh.')
+            print('Neither Matugen nor Wallust is installed: fallback colors are active. Install one, then run ~/.config/mango/scripts/theme-reload.sh.')
         print('User configurations installed. Packages, login manager and system services were not changed.')
 
 

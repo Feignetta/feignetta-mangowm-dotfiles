@@ -44,8 +44,11 @@ if [[ -d "$CONFIG_DIR/config/wlogout" ]]; then
     mkdir -p "$HOME/.config/wlogout"
     cp -a "$CONFIG_DIR/config/wlogout/." "$HOME/.config/wlogout/"
     if [[ "$INIT_SYSTEM" == systemd ]]; then
-        sed -i -E 's/loginctl (poweroff|reboot|suspend|hibernate)/systemctl \1/g' "$HOME/.config/wlogout/layout"
-        sed -i -E 's/loginctl (poweroff|reboot|suspend|hibernate)/systemctl \1/g' "$WAYBAR_JSONC"
+        sed -i -E 's/loginctl (poweroff|reboot)/systemctl \1/g' "$HOME/.config/wlogout/layout"
+        sed -i -E 's/loginctl (poweroff|reboot)/systemctl \1/g' "$WAYBAR_JSONC"
+    else
+        sed -i -E 's/systemctl (poweroff|reboot)/loginctl \1/g' "$HOME/.config/wlogout/layout"
+        sed -i -E 's/systemctl (poweroff|reboot)/loginctl \1/g' "$WAYBAR_JSONC"
     fi
     ok "~/.config/wlogout populated directly from the repo"
 fi
@@ -89,16 +92,19 @@ log_adapt "Added ~/.config/xdg-desktop-portal/portals.conf pinning ScreenCast/Sc
 
 ok "Corrections applied"
 
-# ---------- wallust: Quickshell, Mango borders, Fish and the Waybar fallback ----------
-step "Wallpaper colors (Wallust)"
+# CPU sensors are selected by name at each Waybar launch, not by hwmon number.
+info "Waybar will detect a readable CPU temperature sensor at session startup."
+
+# ---------- theme engine: Quickshell, Waybar, Mango borders, Fish and Zsh ----------
+step "Wallpaper colors (Matugen, Wallust fallback)"
 if ! command -v python3 >/dev/null 2>&1; then
-    err "python3 is required to configure Wallust and Waypaper. Install it and rerun."
+    err "python3 is required to configure the color engine and Waypaper. Install it and rerun."
     exit 1
 fi
 # Existing user configuration was backed up before deployment.
 WALLPAPER_FALLBACK="$(python3 "$CONFIG_DIR/scripts/theme.py" setup)"
 
-log_adapt "Installed Wallust templates, Waypaper's awww hook and Fish palette loader; first palette uses the saved wallpaper or a bundled image."
+log_adapt "Installed Matugen and Wallust templates, Waypaper's awww hook and the Zsh palette loader; first palette uses the saved wallpaper or a bundled image."
 
 # ---------- monitors: generated native Mango rules ----------
 step "Detecting connected monitors"
@@ -207,9 +213,9 @@ START_SPOTIFY=$START_SPOTIFY
 START_BROWSER=$START_BROWSER
 BROWSER_COMMAND=$BROWSER_COMMAND
 APPS
-sed -i '/^bind=SUPER,w,spawn,/d; /^bind=SUPER,a,spawn,/d; /^bind=SUPER,s,spawn,/d' "$CONFIG_DIR/bind.conf"
+sed -i '/^bind=SUPER,w,spawn,/d; /^bind=SUPER,a,spawn,discord/d; /^bind=SUPER+SHIFT,a,spawn,discord/d; /^bind=SUPER,s,spawn,/d' "$CONFIG_DIR/bind.conf"
 [[ -n "$BROWSER_COMMAND" ]] && printf 'bind=SUPER,w,spawn,%s\n' "$BROWSER_COMMAND" >> "$CONFIG_DIR/bind.conf"
-[[ "$INSTALL_DISCORD" -eq 1 ]] && printf 'bind=SUPER,a,spawn,discord --enable-features=UseOzonePlatform,WebRTCPipeWireCapturer --ozone-platform=wayland\n' >> "$CONFIG_DIR/bind.conf"
+[[ "$INSTALL_DISCORD" -eq 1 ]] && printf 'bind=SUPER+SHIFT,a,spawn,discord --enable-features=UseOzonePlatform,WebRTCPipeWireCapturer --ozone-platform=wayland\n' >> "$CONFIG_DIR/bind.conf"
 [[ "$INSTALL_SPOTIFY" -eq 1 ]] && printf 'bind=SUPER,s,spawn,spotify\n' >> "$CONFIG_DIR/bind.conf"
 if [[ -n "$BROWSER_DESKTOP" ]] && command -v xdg-settings >/dev/null 2>&1; then
     if [[ -f "/usr/share/applications/$BROWSER_DESKTOP" ]]; then
@@ -225,8 +231,12 @@ step "Configuring fastfetch"
 FASTFETCH_SRC="$CONFIG_DIR/config/terminal_configs/fastfetch.jsonc"
 if [[ -f "$FASTFETCH_SRC" ]]; then
     mkdir -p "$HOME/.config/fastfetch"
-    cp "$FASTFETCH_SRC" "$HOME/.config/fastfetch/config.jsonc"
-    ok "~/.config/fastfetch/config.jsonc"
+    if [[ ! -f "$HOME/.config/fastfetch/config.jsonc" ]]; then
+        cp "$FASTFETCH_SRC" "$HOME/.config/fastfetch/config.jsonc"
+        ok "~/.config/fastfetch/config.jsonc"
+    else
+        info "~/.config/fastfetch/config.jsonc already exists; keeping it and updating only its palette."
+    fi
     # fastfetch's logo now points at config/terminal_configs/img_terminal
     # (deployed automatically as part of the repo copy) instead of the old
     # broken ascii.txt reference. Just a sanity check in case that ever
@@ -238,31 +248,32 @@ if [[ -f "$FASTFETCH_SRC" ]]; then
         warn "fastfetch's logo source ($logo_src) doesn't exist -> it'll fall back to the distro's automatic logo instead."
     fi
 
-    # Nothing in the repo calls fastfetch automatically anymore (the old
-    # random_image.sh wrapper that used to do this was removed once
-    # fastfetch's own kitty logo took over showing the image). Wire it into
-    # fish directly so new terminals still get the welcome screen.
-    FISH_CONFIG="$HOME/.config/fish/config.fish"
-    mkdir -p "$HOME/.config/fish"
-    touch "$FISH_CONFIG"
-    if ! grep -q "fastfetch" "$FISH_CONFIG"; then
-        cat >> "$FISH_CONFIG" <<'EOF'
-
-# victoria-mangowm-dotfiles: fastfetch on every new terminal
-if status is-interactive
-    fastfetch
-end
-EOF
-        ok "Hooked fastfetch into ~/.config/fish/config.fish"
-        log_adapt "fish: nothing called fastfetch automatically anymore after random_image.sh was removed from the repo -> now runs on every interactive shell directly"
-    else
-        info "~/.config/fish/config.fish already calls fastfetch"
-    fi
+    # The managed Zsh configuration runs fastfetch for interactive shells.
 fi
 
-if command -v fish >/dev/null 2>&1; then
-    fish -c 'set -U fish_greeting' 2>/dev/null || true
-    ok "Disabled fish's startup greeting"
+# ---------- Powerlevel10k ----------
+step "Powerlevel10k prompt"
+P10K_THEME=""
+for candidate in /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme \
+    /usr/share/zsh-theme-powerlevel10k-git/powerlevel10k.zsh-theme \
+    /usr/share/zsh-powerlevel10k/powerlevel10k.zsh-theme \
+    /usr/share/powerlevel10k/powerlevel10k.zsh-theme \
+    /run/current-system/sw/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme \
+    /run/current-system/sw/share/zsh-powerlevel10k/powerlevel10k.zsh-theme \
+    "$HOME/.local/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme"; do
+    if [[ -r "$candidate" ]]; then P10K_THEME="$candidate"; break; fi
+done
+if [[ -n "$P10K_THEME" ]]; then
+    ok "Powerlevel10k found"
+elif command -v git >/dev/null 2>&1; then
+    if run git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$HOME/.local/share/zsh-theme-powerlevel10k"; then
+        ok "Powerlevel10k installed to ~/.local/share/zsh-theme-powerlevel10k"
+        log_adapt "Downloaded Powerlevel10k because the distribution package was not available"
+    else
+        warn "Could not download Powerlevel10k; Zsh will use its built-in prompt until you install it."
+    fi
+else
+    warn "Powerlevel10k is not installed and git is unavailable; Zsh will use its built-in prompt."
 fi
 
 # ---------- kitty ----------
@@ -361,27 +372,27 @@ fi
 
 # ---------- default shell ----------
 step "Default shell"
-FISH_BIN="$(command -v fish || true)"
-if [[ -n "$FISH_BIN" && "$SHELL" != "$FISH_BIN" ]]; then
-    if confirm "Set fish as your default shell?"; then
-        grep -qxF "$FISH_BIN" /etc/shells || echo "$FISH_BIN" | sudo tee -a /etc/shells >/dev/null
-        chsh -s "$FISH_BIN"
+ZSH_BIN="$(command -v zsh || true)"
+if [[ -n "$ZSH_BIN" && "$SHELL" != "$ZSH_BIN" ]]; then
+    if confirm "Set Zsh as your default shell?"; then
+        grep -qxF "$ZSH_BIN" /etc/shells || echo "$ZSH_BIN" | sudo tee -a /etc/shells >/dev/null
+        chsh -s "$ZSH_BIN"
         ok "Shell changed (takes effect on your next login)"
     fi
 else
-    info "Already fish, or fish isn't installed"
+    info "Already Zsh, or Zsh isn't installed"
 fi
 
 # Apply saved settings and the palette after base GTK/Kvantum defaults.
 python3 "$CONFIG_DIR/scripts/install-controls.py"
-if command -v wallust >/dev/null 2>&1; then
-    if ! bash "$CONFIG_DIR/scripts/wallust-reload.sh" --install "$WALLPAPER_FALLBACK"; then
+if command -v matugen >/dev/null 2>&1 || command -v wallust >/dev/null 2>&1; then
+    if ! bash "$CONFIG_DIR/scripts/theme-reload.sh" --install "$WALLPAPER_FALLBACK"; then
         err "Initial palette generation failed. See ${XDG_CACHE_HOME:-$HOME/.cache}/wallust/victoria.log."
         exit 1
     fi
-    ok "Wallpaper palette generated for Quickshell, Mango borders and Fish"
+    ok "Wallpaper palette generated for Quickshell, Waybar, Mango borders, Fish, Zsh and applications"
 else
-    warn "Wallust is not installed yet. Configurations are ready; generate the palette after installing it."
+    warn "Neither Matugen nor Wallust is installed yet. Configurations are ready; generate the palette after installing one."
 fi
 
 # ---------- health check ----------
@@ -412,10 +423,16 @@ else
     check_cmd quickshell
     check_cmd waybar
     check_cmd kitty
-    check_cmd fish
+    check_cmd zsh
+    check_cmd btm
     check_cmd mmsg
-    check_cmd wallust
-    check_file "${XDG_CACHE_HOME:-$HOME/.cache}/wallust/victoria-generation" "Wallust palette generated"
+    if command -v matugen >/dev/null 2>&1 || command -v wallust >/dev/null 2>&1; then
+        ok "Color engine found (Matugen preferred, Wallust fallback)"
+    else
+        warn "Neither matugen nor wallust was found"
+        HEALTH_OK=0
+    fi
+    check_file "${XDG_CACHE_HOME:-$HOME/.cache}/wallust/victoria-generation" "Wallpaper palette generated"
     check_file "$CONFIG_DIR/config.conf" "config.conf deployed"
     check_file "$HOME/.config/wlogout/layout" "wlogout theme deployed"
     check_file "$HOME/.local/share/icons/$CURSOR_NAME" "cursor theme installed"
@@ -440,7 +457,7 @@ fi
 printf "\n${c_bold}${c_yellow}Worth double-checking by hand${c_reset}\n"
 info "monitor.conf: generated for detected hardware; customize ~/.config/mango/local/monitor.conf (preserved on updates)."
 info "The cursor theme name in config.conf (cursor_theme=) — see the warning above if that theme isn't installed"
-info "Wallpapers live in ~/Pictures/Wallpapers — pick one with SUPER+F (hyprquickpaper) on the monitor you want; wallust recolors everything automatically"
+info "Wallpapers live in ~/Pictures/Wallpapers — pick one with SUPER+F (hyprquickpaper) on the monitor you want, or use SUPER+CTRL+F for the thumbnail grid; Matugen (with Wallust fallback) recolors everything automatically and SUPER+A forces a refresh."
 # info "Spicetify: autostart.sh runs 'spicetify backup apply' every login, but that needs one manual first-time setup after logging into Spotify — run 'spicetify backup apply' yourself once, following spicetify's own setup guide, before it'll do anything on autostart"
 echo
 printf "${c_bold}${c_blue}To start:${c_reset} log in on a TTY and run '%bmango%b', or pick Mango from ly's session list.\n" "$c_mauve" "$c_reset"

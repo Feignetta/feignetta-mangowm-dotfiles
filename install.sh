@@ -24,7 +24,7 @@ if ((dry_run)); then
         exec bash "$VICTORIA_PROJECT_ROOT/installer/full.sh" --dry-run
     fi
     printf 'Read-only plan (%s): no files or system settings will change.\n' "$mode"
-    [[ $mode != config ]] || printf '%s\n' 'Back up user configurations; deploy managed files; preserve local overrides; configure Wallust hooks and render if available.'
+    [[ $mode != config ]] || printf '%s\n' 'Back up user configurations; deploy managed files; preserve local overrides; configure Matugen/Wallust hooks and render if available.'
     exit 0
 fi
 command -v python3 >/dev/null || { echo 'Python 3.11+ is required.' >&2; exit 1; }

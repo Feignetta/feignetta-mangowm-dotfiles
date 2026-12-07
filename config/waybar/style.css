@@ -57,7 +57,7 @@ tooltip label { padding: 6px; }
 #workspaces button:hover { background: alpha(@accent, 0.22); color: @foreground; }
 #workspaces button.active:hover { background: @accent; color: @background; }
 #workspaces button.urgent { color: @foreground; background: @color1; }
-#cpu, #memory, #temperature, #network, #battery, #pulseaudio,
+#cpu, #memory, #temperature, #custom-network, #battery, #pulseaudio,
 #mpris, #clock, #tray, #custom-cava_mviz, #custom-power {
     padding: 0 8px;
     color: @foreground;
@@ -67,9 +67,10 @@ tooltip label { padding: 6px; }
 #pulseaudio { color: mix(@foreground, @color6, 0.25); }
 #clock { background: alpha(@accent, 0.12); font-weight: bold; padding: 0 10px; }
 #custom-power { color: @accent; margin-left: 2px; }
-#custom-power:hover, #network:hover, #pulseaudio:hover, #clock:hover {
+#custom-power:hover, #custom-network:hover, #pulseaudio:hover, #clock:hover {
     background: alpha(@accent, 0.20);
 }
+#custom-network.offline { color: @subtle; }
 #custom-sep { color: @outline; padding: 0 1px; }
 #mpris.paused, #pulseaudio.muted { color: @subtle; }
 #battery.warning { color: mix(@color3, @foreground, 0.40); }

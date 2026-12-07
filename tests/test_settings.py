@@ -36,6 +36,9 @@ class SettingsTests(unittest.TestCase):
             self.assertEqual(settings.validate_settings(data), data)
         with self.assertRaises(ValueError): settings.validate_settings(dict(settings.DEFAULTS, accent='red; shell'))
         with self.assertRaises(ValueError): settings.validate_settings(dict(settings.DEFAULTS, opacity=2))
+        for backend in ('auto', 'matugen', 'wallust'):
+            self.assertEqual(settings.validate_settings(dict(settings.DEFAULTS, color_backend=backend))['color_backend'], backend)
+        with self.assertRaises(ValueError): settings.validate_settings(dict(settings.DEFAULTS, color_backend='pywal'))
 
     def test_invalid_compositor_change_restores_personal_settings(self):
         p = self.local / 'custom.conf'; p.write_text('blur_optimized=0\n# keep me\n')
@@ -139,6 +142,10 @@ class SettingsTests(unittest.TestCase):
         (self.mango/'autostart.sh').write_text('#!/bin/sh\nexport XCURSOR_SIZE=24\n')
         nc = self.home/'.config/swaync/config.json'; nc.parent.mkdir()
         nc.write_text(json.dumps({'timeout-critical':0,'widgets':['title','notifications'],'positionX':'right'}))
+        rofi = self.mango/'config/rofi'; rofi.mkdir(parents=True)
+        (rofi/'theme.rasi').write_text(
+            '* { background-color: #000000; foreground: #ffffff; }\n'
+            '/* VICTORIA FONT */\n* { font: "Iosevka Nerd Font 12"; }\n/* END FONT */\n')
         values = dict(settings.DEFAULTS, notification_position='bottom-left',notification_timeout=12,
                       notification_images=False,cursor_size=40,natural_scroll=True,animation_speed='fast')
         with patch.object(settings,'check_mango'), patch.object(settings,'reload_ui'), patch.dict(os.environ,{'WAYLAND_DISPLAY':''}):
@@ -154,6 +161,11 @@ class SettingsTests(unittest.TestCase):
         self.assertIn('animation_duration_open=210',(self.local/'custom.conf').read_text())
         self.assertIn('env=XCURSOR_SIZE,40',(self.mango/'env.conf').read_text())
         self.assertIn('env=LANGUAGE,en',(self.mango/'env.conf').read_text())
+        launcher = (rofi/'theme.rasi').read_text()
+        self.assertIn('background-color: #000000', launcher)
+        self.assertIn('foreground: #ffffff', launcher)
+        self.assertIn('Iosevka Nerd Font', launcher)
+        self.assertNotIn('@import', launcher)
         self.assertEqual(settings.read_settings(),values)
 
     def test_monitor_positions_respect_scale(self):

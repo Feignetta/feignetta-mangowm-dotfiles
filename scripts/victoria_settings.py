@@ -17,7 +17,7 @@ MANGO = HOME / '.config/mango'
 LOCAL = MANGO / 'local'
 STATE = Path(os.environ.get('XDG_STATE_HOME') or HOME / '.local/state') / 'victoria'
 DEFAULTS = dict(font_size=12, gaps=8, border=2, radius=12, opacity=0.96,
-                animations=True, blur=False, bar_position='top', color_mode='wallpaper', accent='#B9413E',
+                animations=True, blur=False, bar_position='top', color_mode='wallpaper', color_backend='auto', accent='#B9413E',
                 shadows=True, animation_speed='normal', cursor_size=36, focus_follows_mouse=True,
                 natural_scroll=False, tap_to_click=True, bar_margin=0,
                 show_stats=True, show_media=True, show_visualizer=True, show_tray=True,
@@ -127,6 +127,8 @@ def validate_settings(data):
             raise ValueError(f'{key} must be true or false.')
     if result['bar_position'] not in ('top', 'bottom') or result['color_mode'] not in ('wallpaper', 'fixed'):
         raise ValueError('Invalid bar position or color mode.')
+    if result['color_backend'] not in ('auto', 'matugen', 'wallust'):
+        raise ValueError('Invalid color engine. Choose auto, matugen or wallust.')
     if result['idle_enabled'] and (result['idle_screen_minutes'] < result['idle_lock_minutes'] or (result['idle_suspend_minutes'] and result['idle_suspend_minutes'] < result['idle_screen_minutes'])):
         raise ValueError('Idle times must follow lock ≤ screen off ≤ suspend. Set suspend to 0 to disable it.')
     if result['date_format'] not in ('dmy', 'mdy'):
@@ -247,7 +249,7 @@ def save_appearance(values):
         p = MANGO / 'config/rofi/theme.rasi'
         if p.exists():
             text = re.sub(r'/\* VICTORIA FONT \*/.*?/\* END FONT \*/', '', p.read_text(), flags=re.S)
-            atomic(p, text.rstrip() + f'\n/* VICTORIA FONT */\n* {{ font: "JetBrainsMono Nerd Font {v["font_size"]}"; }}\n/* END FONT */\n')
+            atomic(p, text.rstrip() + f'\n/* VICTORIA FONT */\n* {{ font: "Iosevka Nerd Font {v["font_size"]}"; }}\n/* END FONT */\n')
         p = MANGO / 'waybar/config.jsonc'
         if p.exists():
             text, count = re.subn(r'("position"\s*:\s*")[^"]+("\s*[,}])', lambda m: m[1] + v['bar_position'] + m[2], p.read_text())
@@ -265,7 +267,7 @@ def save_appearance(values):
         atomic(LOCAL / 'settings.json', json.dumps(values, indent=2) + '\n')
         # Refresh the palette only when the color selection changes.
         previous = json.loads(before[LOCAL / 'settings.json']) if before[LOCAL / 'settings.json'] else DEFAULTS
-        if any(previous.get(k) != values[k] for k in ('accent', 'color_mode')):
+        if any(previous.get(k, DEFAULTS[k]) != values[k] for k in ('accent', 'color_mode', 'color_backend')):
             command(['python3', str(MANGO / 'scripts/theme.py'), 'apply', '--install'], timeout=60)
         if any(previous.get(k, DEFAULTS[k]) != values[k] for k in ('idle_enabled','idle_lock_minutes','idle_screen_minutes','idle_suspend_minutes')):
             command(['python3', str(MANGO / 'scripts/session-controls.py'), 'idle-restart'])
@@ -323,6 +325,7 @@ def shortcuts():
                         ('kitty', 'Terminal'), ('foot', 'Terminal'), ('nemo', 'File manager'), ('helium', 'Browser'),
                         ('firefox', 'Browser'), ('discord', 'Discord'), ('spotify', 'Spotify'),
                         ('--shortcuts', 'Shortcut guide'), ('--focus', 'Toggle focus mode'),
+                        ('theme-reload.sh', 'Reload wallpaper colors'), ('wallust-reload.sh', 'Reload wallpaper colors'),
                         ('victoria-controls.py', 'Victoria Settings'), ('print.sh', 'Capture screen region'),
                         ('volume.sh', 'Volume · ' + args.split()[-1]), ('brightness.sh', 'Brightness · ' + args.split()[-1])]:
                         if token in args:
@@ -458,12 +461,13 @@ def apply_setup(keyboard, layout, scale, terminal, browser, secondary='None', sw
 
 def diagnostics():
     rows = []
-    for name in ('mango', 'quickshell', 'wallust', 'swaync', 'rofi', 'awww', 'jq', 'magick', 'qs', 'pipewire', 'wireplumber', 'cava', 'hyprlock', 'swayidle', 'wlsunset', 'grim', 'slurp'):
+    for name in ('mango', 'mmsg', 'quickshell', 'waybar', 'matugen', 'wallust', 'swaync', 'rofi', 'kitty', 'awww', 'waypaper', 'wpctl', 'jq', 'magick', 'qs', 'zsh', 'btm', 'pipewire', 'wireplumber', 'cava', 'hyprlock', 'swayidle', 'wlsunset', 'grim', 'slurp'):
         found = shutil.which(name) or (name == 'wallust' and any(os.access(p, os.X_OK) for p in (HOME / '.local/bin/wallust', HOME / '.cargo/bin/wallust')))
         rows.append((bool(found), name, f'Install {name} using your distribution package manager.'
                      + (' Fedora has no package: run "cargo install wallust --locked".' if name == 'wallust' else '')))
     for name in ('config.conf', 'local/custom.conf', 'waybar/config.jsonc'):
         rows.append(((MANGO / name).is_file(), name, 'Run the dotfiles installer in config-only mode.'))
+    rows.append(((HOME / '.config/matugen/config.toml').is_file(), 'Matugen configuration', 'Run the dotfiles installer in config-only mode.'))
     if shutil.which('mango'):
         result = command(['mango', '-c', str(MANGO / 'config.conf'), '-p'], required=False)
         rows.append((result.returncode == 0, 'Mango configuration', result.stderr.strip() or 'Review local/custom.conf and local/monitor.conf.'))

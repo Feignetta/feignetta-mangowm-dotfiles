@@ -38,8 +38,10 @@ DEFAULT_ENTRIES = [
      'action': 'python3 ~/.config/mango/scripts/session-controls.py suspend'},
     {'label': 'hibernate', 'text': 'HIBERNATE',
      'action': 'python3 ~/.config/mango/scripts/session-controls.py hibernate'},
-    {'label': 'shutdown', 'text': 'SHUTDOWN', 'action': 'systemctl poweroff'},
-    {'label': 'reboot', 'text': 'REBOOT', 'action': 'systemctl reboot'},
+    {'label': 'shutdown', 'text': 'SHUTDOWN',
+     'action': 'python3 ~/.config/mango/scripts/session-controls.py poweroff'},
+    {'label': 'reboot', 'text': 'REBOOT',
+     'action': 'python3 ~/.config/mango/scripts/session-controls.py reboot'},
 ]
 
 MOVE_KEYS = {'h', 'j', 'k', 'l', 'Left', 'Right', 'Up', 'Down',

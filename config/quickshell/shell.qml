@@ -21,12 +21,14 @@ ShellRoot {
     property var tags: []
     property var palette: ({background:"#111014",foreground:"#dedade",color5:"#b18aa6"})
     property color bg: palette.background
+    property color barBg: palette.color13 || palette.background
     property color fg: palette.foreground
-    property color accent: prefs.color_mode === "fixed" ? prefs.accent : Qt.lighter(palette.color5,1.6)
+    property color accent: prefs.color_mode === "fixed" ? prefs.accent : palette.color5
     property int barHeight: 28
     property real popupX: 0
     property string popup: ""
     property var popupScreen: Quickshell.screens[0]
+    property bool wallpaperPicker: false
     property var player: Mpris.players.values.find(p => p.isPlaying && p.trackTitle) || Mpris.players.values.find(p => p.trackTitle) || Mpris.players.values[0] || null
     property string cava: ""
     property bool focused: data.focus || false
@@ -232,8 +234,8 @@ ShellRoot {
                 function mixer():void {audioButton.openPopup("audio")}
                 function trayMenu(index:int):void {let item=trayItems.itemAt(index);if(item)item.showMenu()}
             }
-            component Group: Rectangle { radius:Math.min(18,root.prefs.radius||12); color:Qt.alpha(root.bg,root.prefs.opacity||0.95); border.color:Qt.alpha(root.fg,0.13); height:24 }
-            component BarChip: Chip { surface:root.bg; ink:root.fg; accent:root.accent; implicitHeight:22; radius:7; function openPopup(name) {root.toggle(name,bar.screen,mapToItem(bar.contentItem,0,0).x+width/2)} }
+            component Group: Rectangle { radius:Math.min(18,root.prefs.radius||12); color:Qt.alpha(root.barBg,root.prefs.opacity||0.95); border.color:Qt.alpha(root.accent,0.3); height:24 }
+            component BarChip: Chip { surface:root.barBg; ink:root.fg; accent:root.accent; implicitHeight:22; radius:7; function openPopup(name) {root.toggle(name,bar.screen,mapToItem(bar.contentItem,0,0).x+width/2)} }
             Group {
                 x:bar.gap; anchors.verticalCenter:parent.verticalCenter; width:leftRow.implicitWidth+8
                 Row { id:leftRow; anchors.centerIn:parent; spacing:1
@@ -264,7 +266,7 @@ ShellRoot {
                     BarChip { visible:root.focused; text:"FOCUS"; onClicked:root.script("victoria-controls.py",["--focus"]) }
                     Repeater { model:root.data.battery||[]; BarChip {required property var modelData; text:"󰁹 "+modelData.percent+"%";tip:modelData.status} }
                     BarChip { visible:root.kbLayouts.length>1; text:"󰌌 "+root.kbLabel; tip:root.kbCurrent+" · click to switch"; onClicked:root.command(["mmsg","dispatch","switch_keyboard_layout"]) }
-                    BarChip { text:"󰤨 "+(root.data.network||"Offline").substring(0,16); tip:root.data.networkTip||"" }
+                    BarChip { text:root.data.networkIcon||"󰤭"; tip:root.data.networkTip||""; ink:root.data.networkClass==="offline"?Qt.alpha(root.fg,0.4):root.fg }
                     BarChip { visible:root.stats && root.data.temperature !== null && root.data.temperature !== undefined; ink:root.data.temperature>=80?"#ff8080":root.fg; text:" "+root.data.temperature+"°C" }
                     BarChip { visible:root.media && root.player!==null; text:(root.player&&root.player.isPlaying?"󰐊 ":"󰏤 ")+(root.player?(root.player.trackArtist+" · "+root.player.trackTitle).substring(0,bar.width<1700?23:36):""); tip:root.player?root.player.trackTitle:""; onClicked:button=>{if(button===Qt.RightButton)openPopup("media");else if(root.player){if(button===Qt.MiddleButton && root.player.canGoPrevious)root.player.previous();else if(root.player.canTogglePlaying)root.player.togglePlaying()}} }
                     BarChip { visible:root.visualizer; text:root.cava; ink:root.accent }
@@ -273,12 +275,14 @@ ShellRoot {
                     BarChip { visible:root.weatherOn && root.weather!==null; text:root.weather?root.weather.icon+" "+root.weather.temp+"°":""; tip:root.weather?root.weather.area+" · "+root.weather.desc+" · feels "+root.weather.feels+"°":""; onClicked:openPopup("calendar") }
                     BarChip { visible:root.dnd || (root.notifications !== null && root.notifications.history.length>0); text:(root.dnd?"󰂛":"󰂚")+(root.notifications !== null && root.notifications.history.length?" "+root.notifications.history.length:""); tip:(root.dnd?"Do not disturb is on":"Notifications")+" · right-click toggles DND"; onClicked:button=>button===Qt.RightButton?root.setDnd(!root.dnd):openPopup("control") }
                     BarChip { text:"";tip:"Control center";onClicked:openPopup("control") }
-                    BarChip { text:"⏻";ink:root.accent;onClicked:button=>button===Qt.RightButton?root.script("session-controls.py",["poweroff"]):button===Qt.MiddleButton?root.script("session-controls.py",["reboot"]):root.command(["wlogout","-l",root.home+"/.config/wlogout/layout","-C",root.home+"/.config/wlogout/style.css"]) }
+                    BarChip { text:"⏻";ink:root.accent;onClicked:button=>button===Qt.RightButton?root.script("session-controls.py",["poweroff"]):button===Qt.MiddleButton?root.script("session-controls.py",["reboot"]):root.script("power-menu.py") }
                 }
             }
         }
     }
+    IpcHandler { target:"wallpaper"; function toggle():void {root.wallpaperPicker=!root.wallpaperPicker} function close():void {root.wallpaperPicker=false} }
     TrayMenu { id:trayMenu; app:root }
     LazyLoader { active:root.popup!==""; Popups { app:root } }
     LazyLoader { active:root.settingsPage!==""; Settings { app:root } }
+    LazyLoader { active:root.wallpaperPicker; WallpaperPicker { app:root; onCloseRequested:root.wallpaperPicker=false } }
 }

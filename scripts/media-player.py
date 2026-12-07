@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compact MPRIS record player, using the desktop's GTK and Wallust palette."""
+"""Compact MPRIS record player, using the desktop's GTK and wallpaper palette."""
 import ctypes
 import json
 import re

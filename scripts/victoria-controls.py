@@ -177,6 +177,7 @@ button.suggested-action { background-image: none; box-shadow: none; border: 1px 
 
             card = group('Appearance', 'Colors, spacing and a little personality')
             select(card,'color_mode','Color palette',['wallpaper','fixed'])
+            select(card,'color_backend','Color engine · auto prefers Matugen',['auto','matugen','wallust'])
             entry = Gtk.Entry(text=self.values['accent'], max_length=7, width_chars=10)
             entry.connect('changed', lambda *_: self.update_preview()); self.controls['accent'] = self.row(card, 'Accent color · #RRGGBB', entry)
             for key,label,lo,hi in [('font_size','Interface text size',10,20),('gaps','Space between windows',0,30),('border','Border thickness',0,8),('radius','Rounded corners',0,30)]:

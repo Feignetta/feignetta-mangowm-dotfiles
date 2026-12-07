@@ -18,6 +18,84 @@ ROOT=Path(__file__).resolve().parent
 RUNTIME=Path(os.environ.get('XDG_RUNTIME_DIR') or HOME/'.cache')/'victoria-session'
 
 
+def systemd_running():
+    return Path('/run/systemd/system').is_dir()
+
+
+def power_command(action):
+    """Use a login1 client that still provides power verbs on this init system.
+
+    systemd 262 removed suspend/hibernate/poweroff/reboot from loginctl; elogind
+    still implements them there. `--no-ask-password` keeps wlogout from waiting
+    on an invisible authentication prompt.
+    """
+    return [('systemctl' if systemd_running() else 'loginctl'),'--no-ask-password',action]
+
+
+def logind_capability(name):
+    """Return logind's yes/no/na answer, or None when it cannot be queried."""
+    if not shutil.which('busctl'):
+        return None
+    try:
+        result=command(['busctl','call','org.freedesktop.login1','/org/freedesktop/login1',
+                        'org.freedesktop.login1.Manager',name],timeout=5)
+    except (OSError,RuntimeError,subprocess.SubprocessError):
+        return None
+    match=re.search(r'\bs\s+"([^"]+)"',result.stdout)
+    return match.group(1) if match else None
+
+
+def require_capability(name,label,detail=''):
+    state=logind_capability(name)
+    if state in ('no','na'):
+        message=f'{label} is unavailable (logind reports {state!r}).'
+        if detail:message+=' '+detail
+        raise RuntimeError(message)
+
+
+def record(message):
+    try:
+        STATE.mkdir(parents=True,exist_ok=True)
+        with (STATE/'session.log').open('a') as log:
+            log.write(time.strftime('%Y-%m-%d %H:%M:%S ')+message.rstrip()+'\n')
+    except OSError:
+        pass
+
+
+def notify_failure(message):
+    if not shutil.which('notify-send'):
+        return
+    try:
+        subprocess.run(['notify-send','-a','Victoria','-u','critical','-i','dialog-error',
+                        'Session action failed',message],stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL,timeout=5,check=False)
+    except (OSError,subprocess.SubprocessError):
+        pass
+
+
+def request_power(action):
+    args=power_command(action)
+    record(f'{action}: {shlex.join(args)}')
+    try:
+        command(args,timeout=30)
+    except (OSError,RuntimeError,subprocess.SubprocessError) as exc:
+        raise RuntimeError(f'{action.capitalize()} failed: {exc}') from exc
+    record(f'{action}: request completed')
+
+
+def suspend():
+    require_capability('CanSuspend','Suspend','Check /sys/power/state and logind configuration.')
+    lock_screen()
+    request_power('suspend')
+
+
+def hibernate():
+    require_capability('CanHibernate','Hibernate',
+                       'It requires disk-backed swap and kernel hibernation support; zram alone is not enough.')
+    lock_screen()
+    request_power('hibernate')
+
+
 def ensure_overlay():
     p=LOCAL/'performance.conf'
     if not p.exists():atomic(p,'# Performance mode is off.\n')
@@ -127,7 +205,8 @@ def lock_screen():
                 child=subprocess.Popen(['hyprlock','--config',str(path),'--grace','0'],stdout=log,stderr=log,start_new_session=True)
             # Hyprlock has no ready-fd. Wait for its ext-session-lock locked callback,
             # never just a process or arbitrary delay before powering down/suspending.
-            for _ in range(200):
+            deadline=time.monotonic()+10
+            while time.monotonic()<deadline:
                 if child.poll() is not None:raise RuntimeError('Hyprlock could not lock. See '+str(logpath))
                 if 'onLockLocked called' in logpath.read_text():
                     atomic(state,json.dumps({'pid':child.pid,'start':process_token(child.pid)}));return
@@ -298,15 +377,13 @@ def power(action):
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['lock','screen-off','screen-on','suspend','performance','performance-set','performance-status','screen-watch','screen-off-ready','idle-restart','prepare','poweroff','reboot','hibernate']);action=parser.parse_args().action
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['lock','screen-off','screen-on','suspend','hibernate','performance','performance-set','performance-status','screen-watch','screen-off-ready','idle-restart','prepare','poweroff','reboot']);action=parser.parse_args().action
     if action=='lock':lock_screen()
     elif action=='screen-off':screens(False)
     elif action=='screen-on':screens(True)
-    elif action in ('poweroff','reboot','hibernate'):power(action)
-    elif action=='suspend':
-        suspend_cmd=['loginctl','suspend'] if shutil.which('loginctl') else ['zzz'] if shutil.which('zzz') else None
-        if not suspend_cmd:raise RuntimeError('No suspend command found (install elogind/loginctl or zzz).')
-        lock_screen();command(suspend_cmd,timeout=30)
+    elif action=='suspend':suspend()
+    elif action=='hibernate':hibernate()
+    elif action in ('poweroff','reboot'):power(action)
     elif action=='performance':performance()
     elif action=='performance-set':performance()  # Toggle the actual state, not a potentially stale widget value.
     elif action=='performance-status':print('true' if performance_enabled() else 'false')
@@ -317,4 +394,8 @@ def main():
 
 if __name__=='__main__':
     try:main()
-    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:sys.exit(str(exc))
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
+        message=str(exc)
+        record('error: '+message)
+        notify_failure(message)
+        sys.exit(message)

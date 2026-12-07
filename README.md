@@ -64,7 +64,7 @@ The installer offers an AUR helper on Arch-based systems if neither `yay` nor `p
 
 The full installer installs packages, deploys user configuration, sets up desktop services and offers login-manager and theme choices. On Arch-based systems it performs a full `pacman -Syu` upgrade. Artix may require enabling Arch's `extra` repository; the installer asks before adding it.
 
-Backups are created before configuration deployment. Read the prompts, especially those for Ly, hiding other login sessions, GRUB, the default shell and optional applications.
+Backups are created before configuration deployment. Read the prompts, especially those for Ly, hiding other login sessions, GRUB, switching the default shell to Zsh and optional applications. The managed terminal configuration uses Zsh with Powerlevel10k; existing `~/.zshrc` content is preserved around a marked source block.
 
 **Run the installer as your normal user, not with `sudo ./install.sh`.** It requests elevated privileges when needed.
 
@@ -100,8 +100,8 @@ Follow the prompts to choose your keyboard layout, optional applications, browse
 1. Detects your distribution and init system.
 2. Backs up affected configuration and installs the required packages.
 3. Deploys the desktop to `~/.config/mango` and the relevant application directories.
-4. Creates `~/Pictures/Wallpapers` (seeded with the bundled wallpapers), detects monitors and configures themes.
-5. Offers optional login-manager, shell and bootloader setup.
+4. Creates `~/Pictures/Wallpapers` (seeded with the bundled wallpapers), detects monitors and configures themes and the wallpaper hook.
+5. Offers optional login-manager, Zsh + Powerlevel10k and bootloader setup.
 6. Generates the initial color palette and reports missing components.
 
 If a step fails, read the error and the backup path before rerunning the installer.
@@ -135,7 +135,7 @@ Use the full installer on a fresh machine. Configuration-only mode expects the d
 Log out of your current desktop and select **Mango** in your login manager.
 
 - **Victoria Settings** opens on the first login with the **Setup** page: keyboard, displays and default apps. Display changes have a 20-second confirmation, so an unusable layout reverts by itself. Turn off **Open Settings automatically at login** when you are done.
-- Pick a wallpaper with **Super + F**. Colors update everywhere.
+- Pick a wallpaper with **Super + F** (hyprquickpaper, on the focused monitor) or **Super + Ctrl + F** (thumbnail grid). Colors update everywhere.
 - Set a profile picture in **Settings → Profile**.
 - Open the **Control Center** with **Super + C** or the sliders icon on the bar.
 
@@ -158,6 +158,8 @@ Workspace tags, microphone and volume (live from PipeWire; scroll to change, rig
 | **Media** | Compact player; long titles scroll |
 | **Capture** | Region, window or screen screenshots, annotate with Swappy, record the screen with desktop audio |
 | **Quick actions** | Wallpaper picker, random wallpaper, clipboard, apps, screens off, suspend, restart and shut down (both ask for a second click) |
+
+The Quickshell Control Center is the default. When the Waybar fallback is active, **Super + C** opens the Rofi menu instead: Wi-Fi, Bluetooth (bluetui), audio devices, hardware power profiles, screen off and suspend. Both bars show Ethernet when an Ethernet interface has an address, otherwise a Wi-Fi online or offline glyph; hover it for the interface, address and SSID.
 
 ### Victoria Settings — `Super + ,`
 
@@ -204,7 +206,7 @@ XWayland persistence is disabled: after the next login, it can exit when the las
 
 ### Waybar fallback
 
-Waybar, Rofi, SwayNC, SwayOSD and Hyprlock remain installed as the fallback desktop:
+Waybar, Rofi, SwayNC, SwayOSD and Hyprlock remain installed as the fallback desktop. The default bar uses Quickshell 0.3.2+, with native QML media, audio and calendar popups. It reads the same wallpaper palette (`waybar/colors.css`); no second palette generator is needed. Mango tags use `mmsg watch all-tags`; media and tray use Quickshell services. Settings (visibility, clock, position, margin and focus mode) remain in Victoria Settings. Right-click audio/microphone, music or clock for the respective popup; Esc closes it.
 
 ```sh
 bash ~/.config/mango/scripts/bar-switch.sh waybar
@@ -223,18 +225,25 @@ These are the defaults. Existing custom bindings are preserved during configurat
 | Super + C | Control Center |
 | Super + comma | Victoria Settings |
 | Super + F1 | Shortcut guide |
+| Super + Enter | Terminal |
+| Super + E | File manager |
+| Super + W | Selected browser, if enabled |
+| Super + A | Reload the wallpaper color palette |
+| Super + Shift + A / Super + S | Discord / Spotify, if enabled |
+| Super + Ctrl + F | Wallpaper thumbnail grid (Quickshell overlay, Rofi fallback) |
+| Super + Ctrl + E | Emoji picker (Rofi + rofimoji) |
+| Super + Ctrl + Shift + F | Toggle fake fullscreen |
 | Super + V | Clipboard history |
 | Super + F | Wallpaper picker (on the focused monitor) |
 | Super + Shift + S | Region screenshot |
 | Super + L | Lock screen |
+| Super + Esc | Power menu (Vim navigation: `h`/`j`/`k`/`l` or arrows, Enter selects) |
 | Super + Shift + P | Toggle visual performance |
 | Super + Shift + F | Toggle focus mode |
-| Super + Enter | Terminal |
-| Super + E | File manager |
-| Super + W | Selected browser, if enabled |
-| Super + A / Super + S | Discord / Spotify, if enabled |
 | Super + 1–9 | Switch workspace/tag |
 | Alt + 1–9 | Move the focused window to a tag |
+| Alt + H/J/K/L | Focus window left/down/up/right (Vim-style) |
+| Alt + Shift + H/J/K/L | Swap focused window left/down/up/right (Vim-style) |
 | Super + Q | Close the focused window |
 | Alt + F | Toggle fullscreen |
 | Alt + A | Toggle floating |
@@ -249,11 +258,17 @@ With two keyboard layouts, the switch shortcut chosen in Setup (Alt + Shift by d
 
 **Your wallpapers live in `~/Pictures/Wallpapers`.** Drop images there and they appear in the picker.
 
-[hyprquickpaper](https://github.com/ujjalsigdel/hyprquickpaper) (vendored in `config/hyprquickpaper/`, MIT) is the picker. It opens on the focused monitor and applies the wallpaper **only to that monitor**, so each screen can have its own image. Every pick runs `scripts/wallust-reload.sh`, which generates the palette and updates Mango borders, the Quickshell UI, Waybar, Rofi, Fuzzel, wlogout, Fish, Kitty, GTK3/GTK4, Spotifast and supported Qt themes. The palette follows the most recent pick. **Settings → Appearance → Change automatically** rotates a random wallpaper on every monitor at the interval you choose.
+[hyprquickpaper](https://github.com/ujjalsigdel/hyprquickpaper) (vendored in `config/hyprquickpaper/`, MIT) opens on the focused monitor and applies the wallpaper **only to that monitor**, so each screen can have its own image. **Super + F** opens its selector; **Super + Ctrl + F** opens the thumbnail grid (Quickshell overlay, Rofi fallback) with `h`/`j`/`k`/`l` or arrow-key navigation, Enter to apply and Esc to close. Every pick runs `scripts/theme-reload.sh`, which generates the palette with **Matugen** (Material You) and falls back to **Wallust** when Matugen is unavailable. Choose `auto`, `matugen` or `wallust` under **Victoria Settings → Personalize → Color engine**, or set `color_backend` in `~/.config/mango/local/settings.json` (the `VICTORIA_COLOR_BACKEND` environment variable overrides both). `auto` prefers Matugen when installed and falls back to Wallust. **Settings → Appearance → Change automatically** rotates a random wallpaper on every monitor at the interval you choose.
 
-For native Linux Spotifast, select **Victoria Wallust** under **Settings → Appearance → Theme** once. The generated file is `~/.config/spotifast/themes/Victoria Wallust.json`; later wallpaper changes update it automatically. Run `spotifast reload-themes` if it does not appear immediately, and disable **Colour from album art** to keep pages in the Wallust palette. See the [Spotifast custom themes documentation](https://spotifast.rocks/settings-and-files/#custom-themes).
+A background watcher also regenerates colors when the wallpaper changes outside Waypaper or hyprquickpaper (for example with a bare `awww img`); it debounces rapid changes and skips work when the palette already matches. Black-and-white wallpapers automatically use Matugen's monochrome scheme, so they stay neutral instead of inheriting a color tint. Matugen uses each wallpaper's dominant color by default; a different source can be pinned per wallpaper in `~/.config/mango/local/wallpaper-themes.json` (for example `{"wallpaper.jpg": {"source": "fallback"}}`). A second low-priority watcher precomputes palettes for existing and newly added wallpapers, so switching to a known image skips Matugen/Wallust and updates almost immediately. If color generation fails, the previous palette stays active and a desktop notification points to `~/.cache/wallust/victoria.log`.
 
-The bundled configuration uses **Wallust 4.x syntax**. The theme helper detects **Wallust 3.x** and translates its rendering options without rewriting the source configuration.
+One hook updates Mango borders, the Quickshell UI, Waybar, Rofi/Fuzzel menus, SwayNC, wlogout (including icons), Zsh/Powerlevel10k, Fish, Kitty, GTK3/GTK4, Neovim, Yazi, Cava, Btop, Bottom, Tmux, Fastfetch, Spotifast and supported Qt themes. The Rofi launcher and emoji picker use the Zenities layout with a fixed black-and-white palette, so they deliberately stay monochrome while the rest of the desktop follows the wallpaper. Existing Vencord/Vesktop installations can receive matching QuickCSS; enable QuickCSS in the client.
+
+Managed terminal application files are backed up once under `~/.local/state/victoria/theme-originals` before their first palette edit. Yazi, Cava and Btop keep their user settings; only the managed palette blocks or theme files are replaced. Neovim gets a `victoria` colorscheme and reloads it in already-running instances. Qt 5 and Qt 6 use `qt5ct`/`qt6ct` with the Kvantum style and no competing custom palette.
+
+For native Linux Spotifast, select **Victoria Wallust** under **Settings → Appearance → Theme** once. The generated regular file is `~/.config/spotifast/themes/Victoria Wallust.json`; later wallpaper changes update it automatically, including while music plays. Run `spotifast reload-themes` if it does not appear immediately. Disable **Colour from album art** to keep pages in the wallpaper palette. This themes the main window; Winamp skins are separate. See the [Spotifast custom themes documentation](https://spotifast.rocks/settings-and-files/#custom-themes).
+
+Matugen templates live in `config/matugen/templates/` and use Material You tokens such as `{{colors.primary.default.hex}}` and `{{colors.surface_container.default.hex}}`. The Wallust fallback uses **Wallust 4.x syntax**; the helper detects **Wallust 3.x** and translates its rendering options without rewriting the source configuration. Both engines render into a staging directory and are validated before replacing the active palette. CI tests the real Wallust 3.5.1 and Matugen 4.2.0 renderers; local validation also covers Wallust 4.1.0-alpha.
 
 GTK uses **Materia-dark-compact**. Qt applications use **Kvantum** with a generated **VictoriaWallustDark** theme based on MateriaDark. Some applications need reopening after a theme change; Flatpak applications and Libadwaita may not follow the host theme exactly.
 
@@ -271,7 +286,7 @@ git pull --ff-only
 
 If Git reports local changes or diverged history, resolve them before updating; do not discard your work just to force the pull.
 
-Configuration-only updates preserve personal overrides and existing bindings while applying managed migrations (for example, moving the old Rofi, clipboard and settings bindings to the Quickshell panels). They **do not install newly required packages**; check `./install.sh --diagnose` and use the full installer when something is missing. This version needs `quickshell`, `qt6-5compat`, `imagemagick`, `jq`, `zenity`, `swappy` and `wf-recorder`.
+Configuration-only updates preserve personal overrides, existing bindings and values you changed directly in `config.conf` (including options not present in the checkout), while applying managed migrations (for example, moving the old Rofi, clipboard and settings bindings to the Quickshell panels and routing the power menu through the Vim-navigable menu). They also update managed styles and theme integration. They **do not install newly required packages**; check `./install.sh --diagnose` and use the full installer when something is missing. This version needs `quickshell`, `qt6-5compat`, `imagemagick`, `jq`, `zenity`, `swappy`, `wf-recorder`, `waypaper`, `rofimoji`, `matugen` or `wallust`, and `zsh` for the Zsh prompt.
 
 ## Personal configuration
 
@@ -288,9 +303,11 @@ Keep custom changes in `~/.config/mango/local/`:
 
 Other personal data: wallpapers in `~/Pictures/Wallpapers`, terminal logo images in `~/Pictures/Fastfetch` (a random one shows in every new terminal; with none, the distro logo), avatar candidates in `~/Pictures/Avatars`, the profile picture in `~/.face`, quick settings (night light, weather, rotation) in `~/.local/state/victoria/quick.json`.
 
-Monitor detection uses available driver modes and does not invent refresh rates. It cannot infer your physical monitor arrangement; use Setup or personal monitor rules for your layout.
+Values changed directly in `config.conf` also survive configuration-only updates; new managed defaults are added around them.
 
-Avoid editing generated color files. Change templates under `config/wallust/templates/` in the source checkout instead.
+Monitor detection uses available driver modes and does not invent refresh rates. It cannot infer your physical monitor arrangement. Detection runs during installation, not continuously; use Setup or personal monitor rules for your layout. Ambiguous connector names across multiple GPUs may need manual configuration.
+
+Avoid editing generated color files. Change templates under `config/matugen/templates/` (or `config/wallust/templates/` for the fallback) in the source checkout instead.
 
 **Weather is opt-in** (Settings → Bar & clock). It queries [wttr.in](https://wttr.in) every 30 minutes; that service sees your IP address and the city you enter.
 
@@ -322,7 +339,7 @@ Start with the read-only diagnostic:
 | Symptom | What to check |
 | --- | --- |
 | Missing program or control | Read the diagnostic output; configuration-only mode does not install dependencies |
-| Colors do not update | Settings → Health → Refresh colors, or run the command below and inspect the Wallust log |
+| Colors do not update | Settings → Health → Refresh colors, or run the command below and inspect the Wallust log; check the selected color engine (Matugen or Wallust) in Settings |
 | Bar shows nothing or crashes | Rebuild Quickshell after a Qt upgrade; it warns in `quickshell log -p ~/.config/mango/quickshell` |
 | Screen recording does nothing | Install `wf-recorder` |
 | Shut down or restart does nothing | A notification explains why. Usually another session is open (for example the text console that ran the installer): close it, or approve the password prompt from the polkit agent |
@@ -338,10 +355,10 @@ Start with the read-only diagnostic:
 Refresh the current wallpaper colors:
 
 ```bash
-bash ~/.config/mango/scripts/wallust-reload.sh
+bash ~/.config/mango/scripts/theme-reload.sh
 ```
 
-Wallust logs are in `~/.cache/wallust/victoria.log`, or `$XDG_CACHE_HOME/wallust/victoria.log` when configured.
+`wallust-reload.sh` remains as a compatibility wrapper. Palette logs are in `~/.cache/wallust/victoria.log`, or `$XDG_CACHE_HOME/wallust/victoria.log` when configured.
 
 Check Mango configuration syntax before restarting your session:
 
@@ -399,12 +416,12 @@ bash -n install.sh
 git diff --check
 ```
 
-Tests use temporary directories rather than the real home configuration. GitHub Actions runs the suite on pushes and pull requests. The Quickshell UI and full installations still need testing on real hardware.
+Tests use temporary directories rather than the real home configuration. Pillow is needed for cursor tests; the Zsh, Wallust and Matugen checks use those binaries when installed. GitHub Actions installs these test dependencies and runs the suite on pushes and pull requests. Full installation and graphical behavior still require testing on real hardware.
 
 Further reading: [Desktop controls](docs/desktop-controls.md) · [Project layout](docs/project-layout.md) · [Maintenance guide, in Portuguese](docs/maintenance.md).
 
 ## Credits
 
-Built with [Mango](https://github.com/mangowm/mango) and the work of its contributors, alongside [Quickshell](https://quickshell.org), [hyprquickpaper](https://github.com/ujjalsigdel/hyprquickpaper) by Ujjal Sigdel, Wallust, awww, Waybar, Rofi/Fuzzel, SwayNC, Hyprlock, PipeWire and the Wayland desktop ecosystem.
+Built with [Mango](https://github.com/mangowm/mango) and the work of its contributors, alongside [Quickshell](https://quickshell.org), [hyprquickpaper](https://github.com/ujjalsigdel/hyprquickpaper) by Ujjal Sigdel, Matugen, Wallust, Waypaper, awww, Waybar, Rofi/Fuzzel, SwayNC, Hyprlock, PipeWire and the Wayland desktop ecosystem.
 
 Bundled themes and assets include [UltraGrub](https://github.com/YouStones/ultrakill-grub-theme), [Nerd Fonts](https://www.nerdfonts.com/), [Animated Mew Cursor](https://www.gnome-look.org/c/2326996), [Materia GTK](https://github.com/nana-4/materia-theme) and [Materia KDE](https://github.com/PapirusDevelopmentTeam/materia-kde), used with [Kvantum](https://github.com/tsujan/Kvantum).

@@ -1,4 +1,4 @@
-/* Palette for the JaKooLit / adi1090x theme. */
+/* Wallpaper palette for Victoria's Rofi menus (not the fixed launcher/emoji theme). */
 * {
 active-background: {{color4}};
 active-foreground: {{foreground}};
@@ -22,7 +22,7 @@ selected-urgent-background: {{color4}};
 selected-urgent-foreground: {{foreground}};
 
 background-color: {{background}};
-background: rgba(0,0,0,0.7);
+background: {{background}};
 foreground: {{foreground}};
 border-color: {{color4}};
 

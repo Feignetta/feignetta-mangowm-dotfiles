@@ -31,6 +31,32 @@ class SessionTests(unittest.TestCase):
         with patch.object(self.menu.subprocess,'run',return_value=subprocess.CompletedProcess([],0,'0\n','')):
             self.assertEqual(self.menu.choose('Test',[('safe','value')]),'value')
 
+    def test_bluetooth_opens_bluetui_in_a_floating_terminal(self):
+        def which(name):
+            return f'/usr/bin/{name}' if name in ('kitty', 'bluetui') else None
+        with patch.object(self.menu.shutil, 'which', side_effect=which), \
+             patch.object(self.menu.subprocess, 'Popen') as popen:
+            result = self.menu.bluetooth()
+        args = popen.call_args.args[0]
+        self.assertEqual(args[0], 'kitty')
+        self.assertIn('--class', args)
+        self.assertIn('bluetui', args)
+        self.assertIn('Victoria · Bluetooth', args)
+        self.assertNotIn('--hold', args)
+        self.assertEqual(result, 'close')
+
+    def test_control_center_closes_after_launching_bluetooth(self):
+        with patch.object(self.menu, 'bluetooth', return_value='close'), \
+             patch.object(self.menu, 'choose', side_effect=[lambda: self.menu.bluetooth(), None]) as choose:
+            self.menu.main()
+        self.assertEqual(choose.call_count, 1)
+
+    def test_bluetooth_falls_back_to_blueman_when_bluetui_is_missing(self):
+        with patch.object(self.menu.shutil, 'which', side_effect=lambda name: '/usr/bin/blueman-manager' if name == 'blueman-manager' else None), \
+             patch.object(self.menu.subprocess, 'Popen') as popen:
+            self.menu.bluetooth()
+        popen.assert_called_once_with(['blueman-manager'], start_new_session=True, env=self.menu.ENV)
+
     def test_idle_off_by_default_and_order_validation(self):
         self.assertNotIn('timeout', self.session.idle_command({}))
         self.assertIn('before-sleep', self.session.idle_command({}))
@@ -91,13 +117,47 @@ class SessionTests(unittest.TestCase):
             power.assert_called_once_with(True,['DP-1'])
             self.assertFalse((runtime/'screens.json').exists())
 
+    def test_power_client_uses_working_login1_verb(self):
+        with patch.object(self.session,'systemd_running',return_value=True):
+            self.assertEqual(self.session.power_command('suspend'),['systemctl','--no-ask-password','suspend'])
+        with patch.object(self.session,'systemd_running',return_value=False):
+            self.assertEqual(self.session.power_command('suspend'),['loginctl','--no-ask-password','suspend'])
+
+    def test_logind_capability_reads_busctl_answer(self):
+        result=subprocess.CompletedProcess([],0,'s "na"\n','')
+        with patch.object(self.session.shutil,'which',return_value='/usr/bin/busctl'),patch.object(self.session,'command',return_value=result):
+            self.assertEqual(self.session.logind_capability('CanHibernate'),'na')
+
+    def test_suspend_locks_before_requesting_power(self):
+        with patch.object(self.session,'logind_capability',return_value='yes'),patch.object(self.session,'lock_screen') as lock,patch.object(self.session,'request_power') as power:
+            self.session.suspend()
+            lock.assert_called_once_with();power.assert_called_once_with('suspend')
+
+    def test_hibernate_without_capability_does_not_lock_or_fail_silently(self):
+        with patch.object(self.session,'logind_capability',return_value='na'),patch.object(self.session,'lock_screen') as lock,patch.object(self.session,'request_power') as power:
+            with self.assertRaisesRegex(RuntimeError,'disk-backed swap'):
+                self.session.hibernate()
+            lock.assert_not_called();power.assert_not_called()
+
+    def test_power_request_uses_selected_client(self):
+        with patch.object(self.session,'power_command',return_value=['systemctl','--no-ask-password','suspend']),patch.object(self.session,'command') as command,patch.object(self.session,'record'):
+            self.session.request_power('suspend')
+            command.assert_called_once_with(['systemctl','--no-ask-password','suspend'],timeout=30)
+
+    def test_power_menu_uses_managed_actions(self):
+        layout=(ROOT/'config/wlogout/layout').read_text()
+        for action in ('suspend','hibernate','poweroff','reboot'):
+            self.assertIn(f'session-controls.py {action}',layout)
+        self.assertNotIn('systemctl',layout)
+        self.assertNotIn('loginctl',layout)
+
     def test_theme_extensions_are_idempotent_and_keep_custom_css(self):
         extras=module('extras','theme_extras.py')
         config=self.home/'.config';vencord=config/'Vencord/settings';vencord.mkdir(parents=True)
         (vencord/'quickCss.css').write_text('/* my custom CSS */\n')
         colors={'background':'#121212','foreground':'#eeeeee',**{f'color{i}':'#aa7788' for i in range(16)}}
         with patch.object(extras,'HOME',self.home),patch.object(extras,'CONFIG',config),patch.object(extras,'STATE',self.home/'backups'):
-            extras.apply(colors);colors['color5']='#abcdef';extras.apply(colors)
+            extras.apply(colors, reload=False);colors['color5']='#abcdef';extras.apply(colors, reload=False)
         css=(vencord/'quickCss.css').read_text()
         self.assertIn('my custom CSS',css);self.assertIn('#abcdef',css)
         self.assertEqual(css.count('BEGIN VICTORIA PALETTE'),1)

@@ -88,7 +88,8 @@ class InstallerTests(unittest.TestCase):
             self.run_bash(prefix + values + block)
             binds = (config / 'bind.conf').read_text()
             self.assertEqual(binds.count('bind=SUPER,w,spawn,'), int(bool(browser)))
-            self.assertEqual(binds.count('bind=SUPER,a,spawn,'), discord)
+            self.assertEqual(binds.count('bind=SUPER+SHIFT,a,spawn,'), discord)
+            self.assertEqual(binds.count('bind=SUPER,a,spawn,bash'), 1)
             self.assertEqual(binds.count('bind=SUPER,s,spawn,'), spotify)
             self.assertEqual((config / 'env.conf').read_text().count('env=QT_STYLE_OVERRIDE,kvantum'), 1)
         self.assertIn('theme=MateriaDark', (self.home / '.config/Kvantum/kvantum.kvconfig').read_text())
@@ -129,6 +130,26 @@ class InstallerTests(unittest.TestCase):
             self.run_bash(f'bash "{ROOT}/scripts/waybar-launch.sh"')
         self.assertFalse((self.home / 'new-waybar').exists())
         self.assertFalse((self.home / 'reload').exists())
+
+    def test_matugen_is_packaged_and_palette_reload_keeps_super_a(self):
+        packages = (ROOT / 'installer/packages.sh').read_text()
+        self.assertIn('matugen wallust', packages)
+        self.assertIn('bluez bluez-utils bluetui', packages)
+        self.assertIn('zsh zsh-theme-powerlevel10k', packages)
+        self.assertIn('fastfetch bottom', packages)
+        self.assertIn('qt5ct qt6ct', packages)
+        binds = (ROOT / 'config/mango/bind.conf').read_text()
+        self.assertIn('bind=SUPER,a,spawn,bash ~/.config/mango/scripts/theme-reload.sh', binds)
+        self.assertIn('bind=SUPER+SHIFT,a,spawn,discord', binds)
+        self.assertNotIn('bind=SUPER,a,spawn,discord', binds)
+        self.assertIn('bind=SUPER+CTRL,f,spawn,python3 ~/.config/mango/scripts/wallpaper-picker.py open', binds)
+        self.assertIn('bind=SUPER+CTRL+SHIFT,f,togglefakefullscreen', binds)
+
+    def test_vim_style_focus_and_swap_bindings(self):
+        binds = (ROOT / 'config/mango/bind.conf').read_text()
+        for key, direction in (('h', 'left'), ('j', 'down'), ('k', 'up'), ('l', 'right')):
+            self.assertIn(f'bind=ALT,{key},focusdir,{direction}', binds)
+            self.assertIn(f'bind=ALT+SHIFT,{key},exchange_client,{direction}', binds)
 
     def test_shell_syntax(self):
         for script in ROOT.rglob('*.sh'):

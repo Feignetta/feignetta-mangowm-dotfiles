@@ -4,8 +4,8 @@
 # Repo: https://github.com/kohagizpk/victoria-mangowm-dotfiles
 #
 # Installs the MangoWM compositor plus the full desktop stack (the Quickshell
-# shell, kitty, fish, wlogout, GTK/Qt theming, portals, and Waybar/Rofi/SwayNC
-# as the fallback bar),
+# shell, Waybar/Rofi/SwayNC as the fallback bar, kitty, Fish and Zsh, wlogout,
+# GTK/Qt theming, portals, etc.),
 # deploys this repo's dotfiles, and patches the handful of things that don't
 # work out of the box on a fresh machine. Every patch it makes is logged and
 # printed in the summary at the end.
@@ -42,9 +42,9 @@ Primary targets: Arch Linux, Artix and CachyOS; Fedora/NixOS experimental.
 4. Back up existing desktop configuration before deploying any files.
 5. Upgrade Arch-family packages with pacman -Syu, then install dependencies.
 6. Configure Ly; ask before hiding any other login sessions.
-7. Deploy Mango and the Quickshell desktop (Waybar stays as fallback), detect monitors, configure wallpaper hooks and app bindings.
+7. Deploy Mango and the Quickshell desktop (Waybar stays as fallback), detect monitors, configure Matugen/Wallust wallpaper hooks and app bindings.
 8. Apply Materia-dark-compact (GTK) and MateriaDark via Kvantum (Qt 5/6).
-9. Offer GRUB theme, fish default shell and brightness permissions.
+9. Offer GRUB theme, Zsh default shell and brightness permissions.
 10. Check installed commands and report missing components.
 Run ./install.sh interactively to choose options and execute this plan.
 PLAN
@@ -286,8 +286,9 @@ BACKUP_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/victoria/backups"
 mkdir -p "$BACKUP_ROOT"
 BACKUP_DIR="$(mktemp -d "$BACKUP_ROOT/install-XXXXXXXX")"
 for relative in .config/mango .config/wlogout .config/xdg-desktop-portal \
-    .config/swaync .config/wallust .config/waypaper .config/gtk-3.0 .config/gtk-4.0 \
-    .config/fastfetch .config/fish .config/kitty .config/Kvantum .config/qt5ct .config/qt6ct \
+    .config/swaync .config/matugen .config/wallust .config/waypaper .config/gtk-3.0 .config/gtk-4.0 \
+    .config/fastfetch .config/zsh .config/yazi .config/cava .config/btop .config/bottom .config/tmux \
+    .config/kitty .config/Kvantum .config/qt5ct .config/qt6ct .zshrc .p10k.zsh \
     .config/environment.d .config/mimeapps.list .local/share/applications/mimeapps.list \
     .local/share/applications/victoria.desktop .local/share/applications/victoria-shortcuts.desktop \
     .local/share/icons .gtkrc-2.0 mango-nixos-snippet.nix; do

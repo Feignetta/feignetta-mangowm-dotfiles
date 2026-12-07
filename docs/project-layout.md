@@ -12,7 +12,7 @@ changes system services; use full installation on a fresh machine.
 | `config/hyprquickpaper/` | `~/.config/mango/hyprquickpaper/` (vendored wallpaper picker; wallpapers in `~/Pictures/Wallpapers`) |
 | `config/waybar/` | `~/.config/mango/waybar/` |
 | `config/hyprlock/hyprlock.conf` | `~/.config/mango/config/hyprlock/hyprlock.conf` |
-| `config/{rofi,swaync,wlogout,wallust,...}/` | Mango templates; the installer/hooks activate app configurations |
+| `config/{rofi,swaync,wlogout,matugen,wallust,zsh,yazi,qt5ct,qt6ct,...}/` | Mango templates; the installer/hooks activate app configurations |
 | `scripts/` | `~/.config/mango/scripts/` |
 | `themes/`, `wallpapers/` | Bundled assets, deployed by the installer |
 | `installer/` | Package selection, deployment and desktop integration |

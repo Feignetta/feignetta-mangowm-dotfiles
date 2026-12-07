@@ -6,6 +6,7 @@ network and battery. Audio comes from Quickshell's PipeWire service, DND from a
 swaync subscription and settings from a FileView, so this loop spawns at most
 one short process every 15 s.
 """
+import importlib.util
 import json
 import re
 import signal
@@ -18,6 +19,48 @@ HOME = Path.home()
 FOCUS = HOME / '.local/state/victoria/focus.json'
 SENSORS = ('coretemp', 'k10temp', 'zenpower', 'cpu_thermal')
 command_cache = {}
+
+
+def _load_network_status():
+    for path in (
+        Path(__file__).resolve().parents[2] / 'scripts/network-status.py',
+        HOME / '.config/mango/scripts/network-status.py',
+        Path(__file__).resolve().parents[1] / 'mango/scripts/network-status.py',
+    ):
+        if not path.is_file():
+            continue
+        try:
+            spec = importlib.util.spec_from_file_location('victoria_network_status', path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+        except (OSError, AttributeError, ImportError):
+            continue
+    return None
+
+
+network_status_module = _load_network_status()
+network_status_previous = (0.0, {})
+NETWORK_OFFLINE = {'text': '\U000f092d', 'tooltip': 'Wi-Fi offline · status unavailable',
+                   'class': 'offline'}
+
+
+def network_snapshot(ttl=5):
+    """Return the cached status module result, refreshing it after ttl seconds."""
+    global network_status_previous
+    now = time.monotonic()
+    then, status = network_status_previous
+    if status and now - then < ttl:
+        return status
+    if network_status_module is None:
+        status = NETWORK_OFFLINE
+    else:
+        try:
+            status = network_status_module.network_status()
+        except Exception:
+            status = NETWORK_OFFLINE
+    network_status_previous = (now, status)
+    return status
 
 
 def run(*args):
@@ -72,7 +115,6 @@ def find_sensor():
 class Sampler:
     def __init__(self):
         self.cpu_previous = None
-        self.net_previous = None
         self.sensor = find_sensor()
 
     def cpu(self):
@@ -94,31 +136,7 @@ class Sampler:
             return None
 
     def network(self):
-        devices = cached('nmcli', '-t', '-f', 'DEVICE,TYPE,STATE,CONNECTION', 'device').splitlines()
-        connection = []
-        for line in devices:
-            parts = [p.replace(r'\:', ':').replace(r'\\', '\\') for p in re.split(r'(?<!\\):', line, maxsplit=3)]
-            if len(parts) == 4 and parts[2] == 'connected':
-                connection = parts
-                break
-        if not connection:
-            self.net_previous = None
-            return 'Offline', ''
-        iface, rates = connection[0], ''
-        for line in Path('/proc/net/dev').read_text().splitlines():
-            name, _, counters = line.partition(':')
-            if name.strip() != iface:
-                continue
-            values = counters.split()
-            now, rx, tx = time.monotonic(), int(values[0]), int(values[8])
-            if self.net_previous and self.net_previous[0] == iface:
-                _, then, old_rx, old_tx = self.net_previous
-                span = max(0.01, now - then)
-                rates = f' · {max(0, tx - old_tx) / span / 1024:.1f} KiB/s ↑ · {max(0, rx - old_rx) / span / 1024:.1f} KiB/s ↓'
-            self.net_previous = (iface, now, rx, tx)
-            break
-        address = cached('ip', '-4', '-brief', 'address', 'show', iface, ttl=30).split()
-        return connection[-1], (address[2] if len(address) > 2 else iface) + rates
+        return network_snapshot()
 
     def sample(self):
         mem = dict(re.findall(r'^(\w+):\s+(\d+)', Path('/proc/meminfo').read_text(), re.M))
@@ -129,13 +147,16 @@ class Sampler:
                                 'status': (supply / 'status').read_text().strip()})
             except (OSError, ValueError):
                 pass
-        network, tip = self.network()
+        network = self.network()
         return {
             'cpu': self.cpu(),
             'memory': round((int(mem['MemTotal']) - int(mem['MemAvailable'])) / 1048576, 1),
             'temperature': self.temperature(),
-            'network': network,
-            'networkTip': tip,
+            # Kept for older bar clients; the shell reads the icon/tooltip fields.
+            'network': network['text'],
+            'networkIcon': network['text'],
+            'networkTip': network['tooltip'],
+            'networkClass': network['class'],
             'focus': FOCUS.exists(),
             'battery': battery,
         }

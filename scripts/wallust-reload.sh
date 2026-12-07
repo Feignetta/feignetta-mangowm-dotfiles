@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Waypaper passes the selected image; persist it for the next login.
-# --install IMAGE generates colors without contacting a running session.
+# Compatibility wrapper for existing Waypaper hooks and scripts.
+# New installations call scripts/theme-reload.sh directly.
 set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-exec python3 "$SCRIPT_DIR/theme.py" apply "$@"
+exec bash "$SCRIPT_DIR/theme-reload.sh" "$@"

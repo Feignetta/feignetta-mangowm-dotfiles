@@ -1,92 +1,525 @@
 #!/usr/bin/env python3
-"""Extend an already validated palette to Kitty, GTK and existing Vencord clients."""
+"""Extend an already validated palette to terminal, editor and monitor apps."""
+import configparser
 import json
 import os
 from pathlib import Path
 import re
 import shutil
 import stat
+import subprocess
 import tempfile
+import tomllib
 
-HOME=Path.home()
-CONFIG=HOME/'.config'
-STATE=Path(os.environ.get('XDG_STATE_HOME') or HOME/'.local/state')/'victoria/theme-originals'
+HOME = Path.home()
+CONFIG = HOME / '.config'
+MANGO = CONFIG / 'mango'
+STATE = Path(os.environ.get('XDG_STATE_HOME') or HOME / '.local/state') / 'victoria/theme-originals'
+
+
+def validate(path, text):
+    """Reject malformed managed files before they replace a working config."""
+    if path.suffix == '.toml':
+        tomllib.loads(text)
+    elif path.name == 'config' and path.parent.name == 'cava':
+        configparser.ConfigParser(interpolation=None, strict=False).read_string(text)
 
 
 def _atomic(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
-    fd, tmp = tempfile.mkstemp(dir=path.parent)
+    fd, temporary = tempfile.mkstemp(dir=path.parent)
     try:
         with os.fdopen(fd, 'w') as stream:
             stream.write(text)
-        os.chmod(tmp, mode)
-        os.replace(tmp, path)
+        os.chmod(temporary, mode)
+        os.replace(temporary, path)
     finally:
-        Path(tmp).unlink(missing_ok=True)
+        Path(temporary).unlink(missing_ok=True)
 
 
-def write(path,text):
-    path.parent.mkdir(parents=True,exist_ok=True)
+def write(path, text):
+    validate(path, text)
+    path.parent.mkdir(parents=True, exist_ok=True)
     # Keep the original user file once; later refreshes only replace our block.
-    relative=path.relative_to(HOME)
-    backup=STATE/relative
+    relative = path.relative_to(HOME)
+    backup = STATE / relative
     if path.exists() and not backup.exists():
-        backup.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,backup)
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, backup)
     _atomic(path, text)
 
 
-def block(path,body,css=False):
-    begin='/* BEGIN VICTORIA PALETTE */' if css else '# BEGIN VICTORIA PALETTE'
-    end='/* END VICTORIA PALETTE */' if css else '# END VICTORIA PALETTE'
-    old=path.read_text() if path.exists() else ''
-    old=re.sub(re.escape(begin)+'.*?'+re.escape(end)+'\n?', '', old, flags=re.S)
-    write(path,old.rstrip()+'\n\n'+begin+'\n'+body.rstrip()+'\n'+end+'\n')
+def block(path, body, css=False, comment='#'):
+    if css:
+        begin, end = '/* BEGIN VICTORIA PALETTE */', '/* END VICTORIA PALETTE */'
+        legacy = ('# BEGIN VICTORIA PALETTE', '# END VICTORIA PALETTE')
+    else:
+        begin, end = f'{comment} BEGIN VICTORIA PALETTE', f'{comment} END VICTORIA PALETTE'
+        legacy = None
+    old = path.read_text() if path.exists() else ''
+    for first, last in [(begin, end)] + ([legacy] if legacy else []):
+        old = re.sub(re.escape(first) + '.*?' + re.escape(last) + r'\n?', '', old, flags=re.S)
+    write(path, old.rstrip() + '\n\n' + begin + '\n' + body.rstrip() + '\n' + end + '\n')
 
 
 def performance_assets(colors, directory=None):
-    directory=directory or CONFIG/'swaync'
-    directory.mkdir(parents=True,exist_ok=True)
-    fg,accent=colors['foreground'],colors['color5']
-    for state in ('on','off'):
-        fill=accent if state=='on' else fg
-        opacity='1' if state=='on' else '0.12'
-        cx=20 if state=='on' else 8
-        _atomic(directory/f'performance-{state}.svg', f'<svg xmlns="http://www.w3.org/2000/svg" width="28" height="18"><rect y="3" width="28" height="12" rx="6" fill="{fill}" fill-opacity="{opacity}"/><circle cx="{cx}" cy="9" r="8" fill="{fg}"/></svg>')
-    _atomic(directory/'performance-label.svg', f'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="18"><text x="0" y="13" font-family="JetBrainsMono Nerd Font,monospace" font-size="12" fill="{fg}">Visual performance</text></svg>')
+    directory = directory or CONFIG / 'swaync'
+    directory.mkdir(parents=True, exist_ok=True)
+    fg, accent = colors['foreground'], colors['color5']
+    for state in ('on', 'off'):
+        fill = accent if state == 'on' else fg
+        opacity = '1' if state == 'on' else '0.12'
+        cx = 20 if state == 'on' else 8
+        _atomic(directory / f'performance-{state}.svg',
+                f'<svg xmlns="http://www.w3.org/2000/svg" width="28" height="18"><rect y="3" width="28" height="12" rx="6" fill="{fill}" fill-opacity="{opacity}"/><circle cx="{cx}" cy="9" r="8" fill="{fg}"/></svg>')
+    _atomic(directory / 'performance-label.svg',
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="18"><text x="0" y="13" font-family="JetBrainsMono Nerd Font,monospace" font-size="12" fill="{fg}">Visual performance</text></svg>')
 
 
 def power_icons(colors, directory=None):
-    directory=directory or CONFIG/'wlogout/icons'
-    directory.mkdir(parents=True,exist_ok=True)
-    shapes={
-        'lock':'<rect x="15" y="28" width="34" height="29" rx="5" fill="{accent}" stroke="none"/><path d="M22 28V19a10 10 0 0 1 20 0v9"/>',
-        'logout':'<path d="M30 10H12v44h18M25 32h30M45 22l10 10-10 10"/>',
-        'suspend':'<circle cx="32" cy="32" r="24"/><path d="M26 23v18M38 23v18"/>',
-        'hibernate':'<circle cx="32" cy="32" r="24"/><path d="M32 20v24"/>',
-        'shutdown':'<path d="M32 7v25M20 15a23 23 0 1 0 24 0"/>',
-        'reboot':'<path d="M12 44A24 24 0 1 1 34 56M10 32l2 12 12-2"/>',
+    directory = directory or CONFIG / 'wlogout/icons'
+    directory.mkdir(parents=True, exist_ok=True)
+    shapes = {
+        'lock': '<rect x="15" y="28" width="34" height="29" rx="5" fill="{accent}" stroke="none"/><path d="M22 28V19a10 10 0 0 1 20 0v9"/>',
+        'logout': '<path d="M30 10H12v44h18M25 32h30M45 22l10 10-10 10"/>',
+        'suspend': '<circle cx="32" cy="32" r="24"/><path d="M26 23v18M38 23v18"/>',
+        'hibernate': '<circle cx="32" cy="32" r="24"/><path d="M32 20v24"/>',
+        'shutdown': '<path d="M32 7v25M20 15a23 23 0 1 0 24 0"/>',
+        'reboot': '<path d="M12 44A24 24 0 1 1 34 56M10 32l2 12 12-2"/>',
     }
-    for name,shape in shapes.items():
-        icon='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><g fill="none" stroke="'+colors['color5']+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">'+shape.replace('{accent}',colors['color5'])+'</g></svg>'
-        _atomic(directory/(name+'.svg'), icon)
+    for name, shape in shapes.items():
+        icon = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><g fill="none" stroke="' +
+                colors['color5'] + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+                shape.replace('{accent}', colors['color5']) + '</g></svg>')
+        _atomic(directory / (name + '.svg'), icon)
 
 
-def apply(colors):
-    for key in ['background','foreground',*[f'color{i}' for i in range(16)]]:
-        if not re.fullmatch(r'#[0-9a-fA-F]{6}',colors.get(key,'')):raise ValueError('Invalid theme color: '+key)
-    bg,fg,accent=colors['background'],colors['foreground'],colors['color5']
+def kitty(colors):
+    bg, fg, accent = colors['background'], colors['foreground'], colors['color5']
+    text = f'background {bg}\nforeground {fg}\ncursor {accent}\nselection_background {accent}\nselection_foreground {bg}\n'
+    text += ''.join(f'color{i} {colors[f"color{i}"]}\n' for i in range(16))
+    write(CONFIG / 'kitty/victoria-colors.conf', text)
+    block(CONFIG / 'kitty/kitty.conf', 'include victoria-colors.conf')
+
+
+def nvim(colors):
+    bg, fg, accent = colors['background'], colors['foreground'], colors['color5']
+    muted = colors['color8']
+    surface = colors['color0']
+    scheme = f'''-- Generated by the Victoria theme engine; do not edit.
+vim.o.termguicolors = true
+vim.o.background = "dark"
+vim.cmd("highlight clear")
+if vim.fn.exists("syntax_on") then vim.cmd("syntax reset") end
+vim.g.colors_name = "victoria"
+
+local function hl(group, options)
+  vim.api.nvim_set_hl(0, group, options)
+end
+
+hl("Normal", {{ fg = "{fg}", bg = "{bg}" }})
+hl("NormalNC", {{ fg = "{fg}", bg = "{bg}" }})
+hl("NormalFloat", {{ fg = "{fg}", bg = "{surface}" }})
+hl("FloatBorder", {{ fg = "{accent}", bg = "{surface}" }})
+hl("Cursor", {{ fg = "{bg}", bg = "{accent}" }})
+hl("CursorLine", {{ bg = "{surface}" }})
+hl("CursorLineNr", {{ fg = "{accent}", bold = true }})
+hl("LineNr", {{ fg = "{muted}" }})
+hl("SignColumn", {{ bg = "{bg}" }})
+hl("Visual", {{ bg = "{colors['color4']}" }})
+hl("Search", {{ fg = "{bg}", bg = "{colors['color3']}" }})
+hl("IncSearch", {{ fg = "{bg}", bg = "{accent}" }})
+hl("MatchParen", {{ fg = "{accent}", bold = true }})
+hl("Pmenu", {{ fg = "{fg}", bg = "{surface}" }})
+hl("PmenuSel", {{ fg = "{bg}", bg = "{accent}", bold = true }})
+hl("PmenuSbar", {{ bg = "{surface}" }})
+hl("PmenuThumb", {{ bg = "{muted}" }})
+hl("StatusLine", {{ fg = "{fg}", bg = "{surface}" }})
+hl("StatusLineNC", {{ fg = "{muted}", bg = "{bg}" }})
+hl("WinSeparator", {{ fg = "{surface}" }})
+hl("VertSplit", {{ fg = "{surface}" }})
+hl("TabLine", {{ fg = "{muted}", bg = "{surface}" }})
+hl("TabLineSel", {{ fg = "{bg}", bg = "{accent}", bold = true }})
+hl("TabLineFill", {{ bg = "{surface}" }})
+hl("Title", {{ fg = "{accent}", bold = true }})
+hl("Directory", {{ fg = "{colors['color4']}" }})
+hl("ErrorMsg", {{ fg = "{colors['color1']}" }})
+hl("WarningMsg", {{ fg = "{colors['color3']}" }})
+hl("MoreMsg", {{ fg = "{colors['color2']}" }})
+hl("Question", {{ fg = "{colors['color2']}" }})
+hl("NonText", {{ fg = "{muted}" }})
+hl("SpecialKey", {{ fg = "{muted}" }})
+hl("Whitespace", {{ fg = "{surface}" }})
+hl("Comment", {{ fg = "{muted}", italic = true }})
+hl("Constant", {{ fg = "{colors['color3']}" }})
+hl("String", {{ fg = "{colors['color2']}" }})
+hl("Character", {{ fg = "{colors['color2']}" }})
+hl("Number", {{ fg = "{colors['color3']}" }})
+hl("Boolean", {{ fg = "{colors['color3']}" }})
+hl("Float", {{ fg = "{colors['color3']}" }})
+hl("Identifier", {{ fg = "{fg}" }})
+hl("Function", {{ fg = "{colors['color4']}" }})
+hl("Statement", {{ fg = "{accent}" }})
+hl("Conditional", {{ fg = "{accent}" }})
+hl("Repeat", {{ fg = "{accent}" }})
+hl("Label", {{ fg = "{accent}" }})
+hl("Operator", {{ fg = "{accent}" }})
+hl("Keyword", {{ fg = "{accent}" }})
+hl("Exception", {{ fg = "{accent}" }})
+hl("PreProc", {{ fg = "{colors['color6']}" }})
+hl("Include", {{ fg = "{colors['color6']}" }})
+hl("Define", {{ fg = "{colors['color6']}" }})
+hl("Macro", {{ fg = "{colors['color6']}" }})
+hl("Type", {{ fg = "{colors['color6']}" }})
+hl("StorageClass", {{ fg = "{colors['color6']}" }})
+hl("Structure", {{ fg = "{colors['color6']}" }})
+hl("Special", {{ fg = "{colors['color5']}" }})
+hl("Delimiter", {{ fg = "{fg}" }})
+hl("Error", {{ fg = "{colors['color1']}" }})
+hl("Todo", {{ fg = "{bg}", bg = "{colors['color3']}", bold = true }})
+hl("DiagnosticError", {{ fg = "{colors['color1']}" }})
+hl("DiagnosticWarn", {{ fg = "{colors['color3']}" }})
+hl("DiagnosticInfo", {{ fg = "{colors['color4']}" }})
+hl("DiagnosticHint", {{ fg = "{colors['color6']}" }})
+hl("DiagnosticUnderlineError", {{ undercurl = true, sp = "{colors['color1']}" }})
+hl("DiagnosticUnderlineWarn", {{ undercurl = true, sp = "{colors['color3']}" }})
+hl("DiagnosticUnderlineInfo", {{ undercurl = true, sp = "{colors['color4']}" }})
+hl("DiagnosticUnderlineHint", {{ undercurl = true, sp = "{colors['color6']}" }})
+hl("@variable", {{ fg = "{fg}" }})
+hl("@variable.builtin", {{ fg = "{accent}" }})
+hl("@keyword", {{ fg = "{accent}" }})
+hl("@function", {{ fg = "{colors['color4']}" }})
+hl("@string", {{ fg = "{colors['color2']}" }})
+hl("@number", {{ fg = "{colors['color3']}" }})
+hl("@comment", {{ fg = "{muted}", italic = true }})
+hl("@type", {{ fg = "{colors['color6']}" }})
+hl("@constant", {{ fg = "{colors['color3']}" }})
+hl("@property", {{ fg = "{colors['color6']}" }})
+hl("@operator", {{ fg = "{accent}" }})
+hl("@punctuation", {{ fg = "{fg}" }})
+hl("TelescopeBorder", {{ fg = "{accent}", bg = "{surface}" }})
+hl("TelescopeNormal", {{ fg = "{fg}", bg = "{surface}" }})
+hl("NeoTreeNormal", {{ fg = "{fg}", bg = "{bg}" }})
+hl("NeoTreeNormalNC", {{ fg = "{fg}", bg = "{bg}" }})
+-- Snacks dashboard: layout ported from the GitS config, coloured by Victoria.
+hl("SnacksDashboardNormal", {{ fg = "{fg}", bg = "{bg}" }})
+hl("SnacksDashboardHeader", {{ fg = "{accent}" }})
+hl("SnacksDashboardIcon", {{ fg = "{accent}" }})
+hl("SnacksDashboardKey", {{ fg = "{colors['color1']}", bold = true }})
+hl("SnacksDashboardDesc", {{ fg = "{fg}" }})
+hl("SnacksDashboardFooter", {{ fg = "{muted}" }})
+hl("SnacksDashboardSpecial", {{ fg = "{accent}" }})
+hl("SnacksDashboardDir", {{ fg = "{muted}" }})
+hl("SnacksDashboardFile", {{ fg = "{fg}" }})
+hl("SnacksDashboardTitle", {{ fg = "{accent}", bold = true }})
+hl("SnacksDashboardTerminal", {{ fg = "{fg}" }})
+hl("VictoriaArt", {{ fg = "{accent}" }})
+hl("VictoriaArtHair", {{ fg = "{muted}" }})
+hl("VictoriaArtEye", {{ fg = "{colors['color7']}", bold = true }})
+hl("VictoriaArtClip", {{ fg = "{colors['color1']}" }})
+hl("VictoriaFrame", {{ fg = "{muted}" }})
+hl("VictoriaFrameText", {{ fg = "{accent}" }})
+'''
+    write(CONFIG / 'nvim/colors/victoria.lua', scheme)
+    block(CONFIG / 'nvim/after/plugin/victoria.lua',
+          'if vim.g.victoria_colorscheme ~= false then pcall(vim.cmd.colorscheme, "victoria") end',
+          comment='--')
+
+
+def yazi(colors):
+    bg, fg, accent = colors['background'], colors['foreground'], colors['color5']
+    muted = colors['color8']
+    text = f'''# Generated by the Victoria theme engine; do not edit.
+[flavor]
+dark = ""
+light = ""
+
+[mgr]
+cwd = {{ fg = "{colors['color4']}" }}
+find_keyword = {{ fg = "{colors['color3']}", bold = true, italic = true }}
+find_position = {{ fg = "{accent}", bg = "reset", bold = true }}
+symlink_target = {{ italic = true }}
+marker_copied = {{ fg = "{colors['color2']}", bg = "{colors['color2']}" }}
+marker_cut = {{ fg = "{colors['color1']}", bg = "{colors['color1']}" }}
+marker_marked = {{ fg = "{colors['color6']}", bg = "{colors['color6']}" }}
+marker_selected = {{ fg = "{colors['color3']}", bg = "{colors['color3']}" }}
+border_symbol = "│"
+border_style = {{ fg = "{muted}" }}
+
+[tabs]
+active = {{ fg = "{bg}", bg = "{accent}", bold = true }}
+inactive = {{ fg = "{colors['color4']}", bg = "{colors['color0']}" }}
+
+[mode]
+normal_main = {{ fg = "{bg}", bg = "{accent}", bold = true }}
+normal_alt = {{ fg = "{accent}", bg = "{colors['color0']}" }}
+select_main = {{ fg = "{bg}", bg = "{colors['color1']}", bold = true }}
+select_alt = {{ fg = "{colors['color1']}", bg = "{colors['color0']}" }}
+unset_main = {{ fg = "{bg}", bg = "{colors['color3']}", bold = true }}
+unset_alt = {{ fg = "{colors['color3']}", bg = "{colors['color0']}" }}
+
+[status]
+overall = {{ fg = "{fg}", bg = "{bg}" }}
+perm_sep = {{ fg = "{muted}" }}
+perm_type = {{ fg = "{colors['color2']}" }}
+perm_read = {{ fg = "{colors['color3']}" }}
+perm_write = {{ fg = "{colors['color1']}" }}
+perm_exec = {{ fg = "{colors['color6']}" }}
+progress_label = {{ bold = true }}
+progress_normal = {{ fg = "{colors['color2']}", bg = "{bg}" }}
+progress_error = {{ fg = "{colors['color3']}", bg = "{colors['color1']}" }}
+
+[which]
+border = {{ fg = "{accent}" }}
+cand = {{ fg = "{colors['color6']}" }}
+rest = {{ fg = "{muted}" }}
+desc = {{ fg = "{colors['color5']}" }}
+
+[confirm]
+border = {{ fg = "{accent}" }}
+title = {{ fg = "{accent}" }}
+btn_yes = {{ reversed = true }}
+btn_no = {{}}
+
+[input]
+border = {{ fg = "{accent}" }}
+hint = {{ fg = "{muted}", italic = true }}
+selected = {{ reversed = true }}
+
+[cmp]
+border = {{ fg = "{accent}" }}
+active = {{ reversed = true }}
+
+[notify]
+title_info = {{ fg = "{colors['color2']}" }}
+title_warn = {{ fg = "{colors['color3']}" }}
+title_error = {{ fg = "{colors['color1']}" }}
+
+[filetype]
+rules = [
+  {{ mime = "image/*", fg = "{colors['color3']}" }},
+  {{ mime = "{{audio,video}}/*", fg = "{accent}" }},
+  {{ mime = "application/{{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}}", fg = "{colors['color1']}" }},
+]
+'''
+    write(CONFIG / 'yazi/theme.toml', text)
+
+
+def _ini_section(text, section, body):
+    pattern = re.compile(rf'^\[{re.escape(section)}\]\s*$.*?(?=^\[|\Z)', re.M | re.S)
+    replacement = f'[{section}]\n{body.rstrip()}\n'
+    if pattern.search(text):
+        return pattern.sub(replacement, text, count=1)
+    return text.rstrip() + '\n\n' + replacement
+
+
+def cava(colors):
+    body = f'''background = '{colors['background']}'
+foreground = '{colors['foreground']}'
+gradient = 1
+gradient_color_1 = '{colors['color4']}'
+gradient_color_2 = '{colors['color5']}'
+gradient_color_3 = '{colors['color13']}'
+gradient_color_4 = '{colors['color6']}'
+gradient_color_5 = '{colors['color2']}'
+gradient_color_6 = '{colors['color3']}'
+gradient_color_7 = '{colors['color1']}'
+gradient_color_8 = '{colors['color9']}' '''
+    path = CONFIG / 'cava/config'
+    if path.exists():
+        text = path.read_text()
+        write(path, _ini_section(text, 'color', body))
+        return
+    write(path, '# Generated by the Victoria theme engine; do not edit.\n'
+               '[general]\nframerate = 60\n\n[input]\nmethod = pulse\nsource = auto\n\n'
+               '[output]\nmethod = ncurses\n\n[color]\n' + body + '\n')
+
+
+def btop(colors):
+    bg, fg, accent = colors['background'], colors['foreground'], colors['color5']
+    theme = f'''# Generated by the Victoria theme engine; do not edit.
+theme[main_bg]="{bg}"
+theme[main_fg]="{fg}"
+theme[title]="{accent}"
+theme[hi_fg]="{colors['color3']}"
+theme[selected_bg]="{colors['color0']}"
+theme[selected_fg]="{accent}"
+theme[inactive_fg]="{colors['color8']}"
+theme[graph_text]="{colors['color8']}"
+theme[proc_misc]="{colors['color2']}"
+theme[cpu_box]="{colors['color4']}"
+theme[mem_box]="{colors['color5']}"
+theme[net_box]="{colors['color6']}"
+theme[proc_box]="{colors['color2']}"
+theme[div_line]="{colors['color8']}"
+theme[temp_start]="{colors['color4']}"
+theme[temp_mid]="{colors['color3']}"
+theme[temp_end]="{colors['color1']}"
+theme[cpu_start]="{colors['color2']}"
+theme[cpu_mid]="{colors['color3']}"
+theme[cpu_end]="{colors['color1']}"
+theme[free_start]="{colors['color2']}"
+theme[free_mid]=""
+theme[free_end]="{colors['color6']}"
+theme[cached_start]="{colors['color4']}"
+theme[cached_mid]=""
+theme[cached_end]="{colors['color6']}"
+theme[available_start]="{colors['color3']}"
+theme[available_mid]=""
+theme[available_end]="{colors['color2']}"
+theme[used_start]="{colors['color1']}"
+theme[used_mid]=""
+theme[used_end]="{colors['color3']}"
+theme[download_start]="{colors['color4']}"
+theme[download_mid]="{colors['color5']}"
+theme[download_end]="{colors['color13']}"
+theme[upload_start]="{colors['color1']}"
+theme[upload_mid]="{colors['color5']}"
+theme[upload_end]="{colors['color6']}"
+'''
+    write(CONFIG / 'btop/themes/victoria.theme', theme)
+    path = CONFIG / 'btop/btop.conf'
+    if path.exists():
+        text = path.read_text()
+        for key, value in (('color_theme', '"victoria"'), ('theme_background', 'true'), ('truecolor', 'true')):
+            pattern = re.compile(rf'^{key}\s*=.*$', re.M)
+            text = pattern.sub(f'{key} = {value}', text) if pattern.search(text) else text.rstrip() + f'\n{key} = {value}\n'
+        write(path, text)
+    else:
+        write(path, 'color_theme = "victoria"\ntheme_background = true\ntruecolor = true\n')
+
+
+def bottom(colors):
+    bg, fg, accent = colors['background'], colors['foreground'], colors['color5']
+    cores = ', '.join(f'"{colors[f"color{i}"]}"' for i in (5, 4, 6, 2, 3, 1, 13, 12))
+    body = f'''[styles.cpu]
+all_entry_colour = "{accent}"
+avg_entry_colour = "{colors['color4']}"
+cpu_core_colours = [{cores}]
+
+[styles.temp_graph]
+temp_graph_colour_styles = ["{colors['color4']}", "{colors['color5']}", "{colors['color3']}", "{colors['color1']}"]
+
+[styles.memory]
+ram_colour = "{colors['color5']}"
+cache_colour = "{colors['color4']}"
+swap_colour = "{colors['color3']}"
+arc_colour = "{colors['color6']}"
+gpu_colours = ["{colors['color4']}", "{colors['color5']}", "{colors['color6']}", "{colors['color2']}"]
+
+[styles.network]
+rx_colour = "{colors['color5']}"
+tx_colour = "{colors['color3']}"
+rx_total_colour = "{colors['color6']}"
+tx_total_colour = "{colors['color2']}"
+
+[styles.battery]
+high_battery_colour = "{colors['color2']}"
+medium_battery_colour = "{colors['color3']}"
+low_battery_colour = "{colors['color1']}"
+
+[styles.tables]
+headers = {{ colour = "{accent}", bold = true }}
+
+[styles.graphs]
+graph_colour = "{colors['color8']}"
+legend_text = {{ colour = "{colors['color8']}" }}
+
+[styles.widgets]
+border_colour = "{colors['color8']}"
+selected_border_colour = "{accent}"
+widget_title = {{ colour = "{accent}", bold = true }}
+text = {{ colour = "{fg}" }}
+selected_text = {{ colour = "{bg}", bg_colour = "{accent}" }}
+disabled_text = {{ colour = "{colors['color8']}" }}
+bg_colour = "{bg}"
+'''
+    path = CONFIG / 'bottom/bottom.toml'
+    begin, end = '# BEGIN VICTORIA PALETTE', '# END VICTORIA PALETTE'
+    if path.exists():
+        # Replace only the managed style tables; keep [flags], [processes],
+        # [styles] theme and any other personal settings.
+        text = re.sub(re.escape(begin) + '.*?' + re.escape(end) + r'\n?', '', path.read_text(), flags=re.S)
+        text = re.sub(r'^\[styles\.(?:cpu|temp_graph|memory|network|battery|tables|graphs|widgets)\]\s*$.*?(?=^\[|\Z)',
+                      '', text, flags=re.M | re.S).rstrip()
+        write(path, text + '\n\n' + begin + '\n' + body.rstrip() + '\n' + end + '\n')
+    else:
+        write(path, '# Managed by victoria-mangowm-dotfiles. Personal settings belong outside\n'
+                    '# the marked palette block.\n\n'
+                    + begin + '\n' + body.rstrip() + '\n' + end + '\n')
+
+
+def tmux_config():
+    """Prefer ~/.config/tmux, but respect a legacy ~/.tmux.conf when present."""
+    path = CONFIG / 'tmux/tmux.conf'
+    legacy = HOME / '.tmux.conf'
+    return legacy if legacy.is_file() and not path.is_file() else path
+
+
+def tmux(colors):
+    bg, fg, accent = colors['background'], colors['foreground'], colors['color5']
+    text = f'''# Generated by the Victoria theme engine; do not edit.
+set -g status-style "bg={bg},fg={fg}"
+set -g status-left-style "bg={bg},fg={accent}"
+set -g status-right-style "bg={bg},fg={colors['color8']}"
+set -g pane-border-style "fg={colors['color8']}"
+set -g pane-active-border-style "fg={accent}"
+set -g window-status-style "fg={colors['color8']},bg={bg}"
+set -g window-status-current-style "fg={bg},bg={accent},bold"
+set -g window-status-activity-style "fg={colors['color3']},bg={bg}"
+set -g message-style "fg={bg},bg={accent},bold"
+set -g message-command-style "fg={fg},bg={colors['color0']}"
+set -g mode-style "fg={bg},bg={accent}"
+'''
+    write(CONFIG / 'tmux/victoria-colors.conf', text)
+    block(tmux_config(), 'source-file ~/.config/tmux/victoria-colors.conf')
+
+
+def fastfetch(colors):
+    path = CONFIG / 'fastfetch/config.jsonc'
+    source = path if path.is_file() else MANGO / 'config/terminal_configs/fastfetch.jsonc'
+    if not source.is_file():
+        return
+    mapping = {
+        'black': colors['background'], 'red': colors['color1'], 'green': colors['color2'],
+        'yellow': colors['color3'], 'blue': colors['color4'], 'magenta': colors['color5'],
+        'cyan': colors['color6'], 'white': colors['foreground'],
+        'brightblack': colors['color8'], 'brightred': colors['color9'],
+        'brightgreen': colors['color10'], 'brightyellow': colors['color11'],
+        'brightblue': colors['color12'], 'brightmagenta': colors['color13'],
+        'brightcyan': colors['color14'], 'brightwhite': colors['color15'],
+    }
+    text = source.read_text()
+    text = re.sub(r'("keyColor"\s*:\s*")([^"]+)(")',
+                  lambda match: match.group(1) + mapping.get(match.group(2).lower(), match.group(2)) + match.group(3),
+                  text)
+    gray = colors['color8']
+    red, green, blue = (int(gray[i:i + 2], 16) for i in (1, 3, 5))
+    text = text.replace(r'\u001b[90m', rf'\u001b[38;2;{red};{green};{blue}m')
+    write(path, text)
+
+
+def apply(colors, reload=True):
+    for key in ['background', 'foreground', *[f'color{i}' for i in range(16)]]:
+        if not re.fullmatch(r'#[0-9a-fA-F]{6}', colors.get(key, '')):
+            raise ValueError('Invalid theme color: ' + key)
+    bg, fg, accent = colors['background'], colors['foreground'], colors['color5']
     performance_assets(colors)
     power_icons(colors)
     from qt_theme import apply as apply_qt
-    apply_qt(colors,CONFIG,write)
-    kitty=f'background {bg}\nforeground {fg}\ncursor {accent}\nselection_background {accent}\nselection_foreground {bg}\n'
-    kitty+=''.join(f'color{i} {colors[f"color{i}"]}\n' for i in range(16))
-    write(CONFIG/'kitty/victoria-colors.conf',kitty)
-    block(CONFIG/'kitty/kitty.conf','include victoria-colors.conf')
+    apply_qt(colors, CONFIG, write)
+    kitty(colors)
     from gtk_theme import apply as apply_gtk
-    apply_gtk(colors,CONFIG,write,block)
-    discord=f''':root, .theme-dark {{
+    apply_gtk(colors, CONFIG, write, block)
+    nvim(colors)
+    yazi(colors)
+    cava(colors)
+    btop(colors)
+    bottom(colors)
+    tmux(colors)
+    fastfetch(colors)
+    discord = f''':root, .theme-dark {{
   --background-primary: {bg}; --background-secondary: {colors['color0']};
   --background-secondary-alt: {bg}; --background-tertiary: {colors['color0']};
   --background-base-low: {bg}; --background-base-lower: {colors['color0']};
@@ -95,6 +528,38 @@ def apply(colors):
   --header-primary: {fg}; --interactive-active: {fg}; --brand-experiment: {accent};
   --brand-500: {accent}; --brand-560: {colors['color4']}; --text-link: {accent};
 }}'''
-    for client in ('Vencord','vesktop'):
-        directory=CONFIG/client/'settings'
-        if directory.is_dir():block(directory/'quickCss.css',discord,css=True)
+    for client in ('Vencord', 'vesktop'):
+        directory = CONFIG / client / 'settings'
+        if directory.is_dir():
+            block(directory / 'quickCss.css', discord, css=True)
+    if reload:
+        reload_clients()
+
+
+def reload_clients():
+    if shutil.which('pkill'):
+        for name in ('kitty', 'cava'):
+            subprocess.run(['pkill', '-USR1', '-u', str(os.getuid()), '-x', name],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    if shutil.which('tmux'):
+        config = tmux_config()
+        if config.is_file():
+            subprocess.run(['tmux', 'source-file', str(config)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    if shutil.which('nvim'):
+        roots = [Path('/tmp')]
+        runtime = os.environ.get('XDG_RUNTIME_DIR')
+        if runtime:
+            roots.append(Path(runtime))
+        seen = set()
+        for root in roots:
+            if not root.is_dir():
+                continue
+            for socket in list(root.glob('nvim.*/*')) + list(root.glob('nvim.*')):
+                if socket in seen or not socket.is_socket():
+                    continue
+                seen.add(socket)
+                subprocess.run(['nvim', '--server', str(socket), '--remote-expr',
+                                'execute("colorscheme victoria")'],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               timeout=2, check=False)

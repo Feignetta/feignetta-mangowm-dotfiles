@@ -38,6 +38,22 @@ class MonitorTests(unittest.TestCase):
         self.assertIn('refresh:59.940000,x:1920,y:0', text)
         self.assertNotIn('custom:', text)
 
+    def test_existing_refresh_is_preserved_for_same_output_and_resolution(self):
+        text = m.render([('HDMI-A-1', m.Mode(1920, 1080, 120.999823))])
+        outputs = [('HDMI-A-1', m.Mode(1920, 1080, 143.999823))]
+        preserved = m.preserve_refresh(text, outputs)
+        self.assertEqual(preserved[0][1].refresh, 120.999823)
+        self.assertEqual(m.preserve_refresh('manual', outputs), outputs)
+        resized = m.preserve_refresh(text, [('HDMI-A-1', m.Mode(2560, 1440, 143.999823))])
+        self.assertEqual(resized[0][1].refresh, 143.999823)
+
+    def test_configure_reads_existing_refresh(self):
+        existing = self.root / 'old.conf'
+        existing.write_text(m.render([('eDP-1', m.Mode(1920, 1080, 60))]))
+        path = self.root / 'monitor.conf'
+        m.configure(path, [('eDP-1', m.Mode(1920, 1080, 120))], existing=existing)
+        self.assertIn('refresh:60.000000', path.read_text())
+
     def test_tty_sysfs_fallback_connected_only_laptop_first(self):
         self.connector('card1-HDMI-A-2', '2560x1440\n1920x1080\n')
         self.connector('card0-eDP-1')
@@ -130,6 +146,14 @@ class MonitorTests(unittest.TestCase):
             self.assertEqual((target / 'local/monitor.conf').read_text(), custom)
             conf = (target / 'config.conf').read_text()
             self.assertLess(conf.index('source=./local/monitor.conf'), conf.index('source=./monitor.conf'))
+
+    def test_stage_preserves_existing_refresh_for_matching_output(self):
+        home = self.root / 'refresh'; home.mkdir()
+        mango = home / '.config/mango'; mango.mkdir(parents=True)
+        (mango / 'monitor.conf').write_text(m.render([('eDP-1', m.Mode(1920, 1080, 120))]))
+        target = self.root / 'stage-refresh'
+        self.stage(home, target)
+        self.assertIn('refresh:120.000000', (target / 'monitor.conf').read_text())
 
     def test_cursor_fallback_and_preserve_installed_cursor(self):
         home = self.root / 'home'; home.mkdir()

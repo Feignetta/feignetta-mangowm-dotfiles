@@ -9,7 +9,7 @@ export LC_MESSAGES=C.UTF-8
 export LC_TIME=C.UTF-8
 export GTK_THEME=Materia-dark-compact
 export QT_STYLE_OVERRIDE=kvantum
-export XCURSOR_THEME=VictoriaScaled-Samuel-Noticias-Cursor-24
+export XCURSOR_THEME=Animated-Mew-Cursor
 export XCURSOR_SIZE=24
 export XDG_CURRENT_DESKTOP=wlroots
 export XDG_SESSION_TYPE=wayland
@@ -45,11 +45,16 @@ fi
 # ---------- Script pessoal (opcional) ----------
 [ -f "$HOME/.local/bin/fix-volume.sh" ] && bash "$HOME/.local/bin/fix-volume.sh" &
 
-# ---------- Wallpaper (awww restaura o último; wallust gera as cores) ----------
+# ---------- Wallpaper (awww + waypaper; Matugen/Wallust roda via post_command) ----------
 (
     bash "$HOME/.config/mango/scripts/wallpaper-start.sh"
+    # Precompute after the initial palette is restored, then watch the folder.
+    python3 "$HOME/.config/mango/scripts/wallpaper-cache.py" >/dev/null 2>&1 &
     bash "$HOME/.config/mango/scripts/bar-launch.sh"
 ) &
+
+# Catch wallpaper changes made without Waypaper's post-command.
+python3 "$HOME/.config/mango/scripts/wallpaper-watch.py" >/dev/null 2>&1 &
 
 # ---------- Barra, notificações e OSD ----------
 # Notifications and the volume OSD come from the bar: Quickshell draws its own;

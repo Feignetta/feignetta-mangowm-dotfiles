@@ -21,7 +21,7 @@
         "tray"
     ],
     "modules-right": [
-        "network",
+        "custom/network",
         "temperature",
         "custom/sep",
         "mpris",
@@ -84,12 +84,12 @@
         "format-icons": ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
     },
 
-    "network": {
-        "format-wifi": "󰤨 {essid}",
-        "format-ethernet": "󰈀 {ifname}",
-        "format-disconnected": "󰤭 Offline",
-        "tooltip-format": "{ipaddr} — {bandwidthUpBits} ↑ {bandwidthDownBits} ↓",
-        "interval": 5
+    "custom/network": {
+        "exec": "python3 \"$HOME/.config/mango/scripts/network-status.py\"",
+        "interval": 5,
+        "return-type": "json",
+        "format": "{}",
+        "tooltip": true
     },
 
     "pulseaudio#audio": {
@@ -133,7 +133,7 @@
     "custom/power": {
         "format": "⏻",
         "tooltip": false,
-        "on-click": "wlogout",
+        "on-click": "python3 ~/.config/mango/scripts/power-menu.py",
         "on-click-right": "python3 ~/.config/mango/scripts/session-controls.py poweroff",
         "on-click-middle": "python3 ~/.config/mango/scripts/session-controls.py reboot"
     },

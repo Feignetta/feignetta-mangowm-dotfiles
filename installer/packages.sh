@@ -151,23 +151,25 @@ PACKAGES=(
     # waybar-git, not waybar: the native mango/workspaces + mango/window
     # modules are recent additions upstream, the stable release may not have
     # them yet
-    waybar-git rofi fuzzel wmenu
+    waybar-git rofi rofimoji fuzzel wmenu
     wl-clipboard cliphist wl-clip-persist
 
-    # terminal, shell
-    kitty foot fish fastfetch
+    # terminal, shell, system monitor
+    kitty foot fish zsh zsh-theme-powerlevel10k zsh-syntax-highlighting zsh-autosuggestions
+    fastfetch bottom
 
     # file manager & misc GUI utilities
     nemo nemo-fileroller pavucontrol nwg-look gtk4-layer-shell python-pillow
 
-    # wallpaper: awww daemon + the vendored hyprquickpaper picker (jq and
-    # ImageMagick make its thumbnails; jq also parses mmsg output for the
+    # wallpaper: awww daemon + the vendored hyprquickpaper picker and Waypaper
+    # (jq and ImageMagick make thumbnails; jq also parses mmsg output for the
     # Waybar tags module); wallpapers live in ~/Pictures/Wallpapers
-    awww imagemagick jq
+    awww waypaper imagemagick jq
 
-    # wallpaper-driven color scheme (wallust) + the two things it re-colors
-    wallust cava python python-gobject gtk4
-    networkmanager bluez bluez-utils blueman libpulse power-profiles-daemon
+    # wallpaper-driven color scheme (Matugen, Wallust fallback) + re-colored apps
+    # inotify-tools lets the palette cache notice new wallpapers immediately
+    matugen wallust inotify-tools cava python python-gobject gtk4
+    networkmanager bluez bluez-utils bluetui libpulse power-profiles-daemon
 
     # Spotify theming (needs a one-time manual "spicetify backup apply"
     # after first login — see the summary at the end)
@@ -193,10 +195,10 @@ PACKAGES=(
     xorg-xwayland
 
     # fonts
-    ttf-jetbrains-mono-nerd noto-fonts-emoji
+    ttf-jetbrains-mono-nerd ttf-iosevka-nerd noto-fonts-emoji
 
     # GTK theming (materia-dark, applied like nwg-look would)
-    materia-gtk-theme kvantum kvantum-qt5 kvantum-theme-materia
+    materia-gtk-theme kvantum kvantum-qt5 kvantum-theme-materia qt5ct qt6ct
     xdg-utils xorg-xrdb sway-audio-idle-inhibit-git
 
     # audio
@@ -416,11 +418,14 @@ if [[ "$DISTRO_FAMILY" == "fedora" ]]; then
     # separately below (Flatpak, or a manual note) instead of guessed at.
     FEDORA_PACKAGES=(
         mangowm
-        quickshell qt6-qt5compat waybar rofi fuzzel foot kitty fish fastfetch
+        quickshell qt6-qt5compat waybar rofi rofimoji fuzzel foot kitty fish zsh
+        zsh-syntax-highlighting zsh-autosuggestions fastfetch bottom qt5ct qt6ct
         nemo pavucontrol nwg-look gtk4-layer-shell python3-pillow
-        awww wallust ImageMagick jq swappy wf-recorder zenity cava python3 python3-gobject gtk4
+        awww waypaper wallust matugen inotify-tools ImageMagick jq swappy wf-recorder zenity
+        cava python3 python3-gobject gtk4
         wl-clipboard cliphist wl-clip-persist
-        NetworkManager bluez blueman pulseaudio-utils power-profiles-daemon hyprlock swayidle
+        # Bluetui is not in Fedora's default repositories; Blueman remains the fallback there.
+        NetworkManager bluez blueman pulseaudio-utils power-profiles-daemon hyprlock swaylock swayidle
         grim slurp
         SwayNotificationCenter libnotify
         swayosd brightnessctl pamixer
@@ -587,12 +592,14 @@ if [[ "$DISTRO_FAMILY" == "nixos" ]]; then
 # 4) Packages & services (check `nix search nixpkgs <name>` if any package name differs on your channel):
 { pkgs, ... }: {
   environment.systemPackages = with pkgs; [
-    quickshell kdePackages.qt5compat waybar rofi fuzzel foot kitty fish fastfetch
+    quickshell kdePackages.qt5compat waybar rofi rofimoji fuzzel foot kitty fish zsh
+    zsh-powerlevel10k zsh-syntax-highlighting zsh-autosuggestions fastfetch bottom
+    qt6ct libsForQt5.qt5ct
     nemo nemo-fileroller pavucontrol nwg-look gtk4-layer-shell
-    awww imagemagick jq swappy wf-recorder zenity
-    wallust cava (python3.withPackages (ps: [ ps.pygobject3 ps.pillow ]))
+    awww waypaper matugen wallust inotify-tools imagemagick jq swappy wf-recorder zenity
+    cava (python3.withPackages (ps: [ ps.pygobject3 ps.pillow ]))
     wl-clipboard cliphist wl-clip-persist
-    gtk4 gobject-introspection blueman pulseaudio power-profiles-daemon
+    gtk4 gobject-introspection networkmanager bluez bluetui pulseaudio power-profiles-daemon
     grim slurp
     swaynotificationcenter libnotify
     swayosd brightnessctl pamixer swayidle hyprlock swaylock-effects

@@ -93,6 +93,30 @@ def choose_mode(modes):
                key=lambda m: m.refresh)
 
 
+def preserve_refresh(text, outputs):
+    """Keep a selected refresh rate for an output whose resolution did not change.
+
+    Detection picks the fastest advertised mode, which can surprise an existing
+    installation (for example, a monitor that is unstable at 144 Hz). The
+    generated file only marks a preference; users can still edit or delete it.
+    """
+    if not text.startswith(MARKER):
+        return outputs
+    saved = {}
+    pattern = re.compile(r'monitor_rule=name:\^(?P<name>.+?)\$,width:(?P<width>\d+),'
+                         r'height:(?P<height>\d+)(?:,refresh:(?P<refresh>[0-9.]+))?')
+    for match in pattern.finditer(text):
+        if match.group('refresh'):
+            key = (match.group('name'), int(match.group('width')), int(match.group('height')))
+            saved[key] = float(match.group('refresh'))
+    result = []
+    for name, mode in outputs:
+        refresh = saved.get((name, mode.width, mode.height))
+        result.append((name, Mode(mode.width, mode.height, refresh, mode.preferred)
+                       if refresh is not None else mode))
+    return result
+
+
 def detect(sysfs=Path('/sys/class/drm'), devices=Path('/dev/dri')):
     outputs = []
     for connector in sorted(sysfs.glob('card*-*')):
@@ -150,8 +174,14 @@ def legacy_defaults(text):
     return bool(rules) and rules == LEGACY_RULES
 
 
-def configure(destination, outputs=None):
-    content = render(detect() if outputs is None else outputs)
+def configure(destination, outputs=None, existing=None):
+    outputs = detect() if outputs is None else outputs
+    if existing is not None:
+        try:
+            outputs = preserve_refresh(Path(existing).read_text(), outputs)
+        except OSError:
+            pass
+    content = render(outputs)
     # Refuse parent symlinks; replacing the file itself is atomic and safe.
     if any(p.is_symlink() for p in destination.parents):
         raise RuntimeError(f'Refusing directory symlink: {destination.parent}')
