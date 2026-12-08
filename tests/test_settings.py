@@ -181,6 +181,17 @@ class SettingsTests(unittest.TestCase):
         text = module.render(2024, 2, datetime.date(2024,2,29))
         self.assertIn('[29]', text); self.assertIn('MON TUE', text)
 
+    def test_setup_updates_terminal_without_touching_super_w(self):
+        (self.mango / 'bind.conf').write_text(
+            'bind=SUPER,w,killclient\nbind=SUPER,Return,spawn,kitty\n')
+        with patch.object(settings, 'check_mango'), \
+                patch.object(settings.shutil, 'which', return_value='/usr/bin/kitty'):
+            settings.apply_setup('English (US)', 'Keep current', 1, 'kitty')
+        text = (self.mango / 'bind.conf').read_text()
+        self.assertIn('bind=SUPER,w,killclient', text)
+        self.assertNotIn('bind=SUPER,w,spawn,', text)
+        self.assertEqual(text.count('bind=SUPER,Return,spawn,kitty'), 1)
+
 if __name__ == '__main__': unittest.main()
 
 

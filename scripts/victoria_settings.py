@@ -50,7 +50,6 @@ KEYBOARD_ALIASES = {'US': 'English (US)', 'US international': 'English (US, inte
 LAYOUT_SWITCH = {'Alt + Shift': 'grp:alt_shift_toggle', 'Super + Space': 'grp:win_space_toggle',
                  'Ctrl + Shift': 'grp:ctrl_shift_toggle', 'Caps Lock': 'grp:caps_toggle'}
 TERMINALS = ('kitty', 'foot', 'alacritty', 'wezterm', 'ghostty')
-BROWSERS = ('firefox', 'helium-browser', 'brave', 'chromium', 'zen-browser', 'librewolf')
 BEGIN = '# BEGIN VICTORIA SETTINGS'
 END = '# END VICTORIA SETTINGS'
 
@@ -427,13 +426,12 @@ def keyboard_rules(keyboard, secondary='None', switch='Alt + Shift'):
     return '\n'.join(lines)
 
 
-def apply_setup(keyboard, layout, scale, terminal, browser, secondary='None', switch='Alt + Shift'):
+def apply_setup(keyboard, layout, scale, terminal, secondary='None', switch='Alt + Shift'):
     rules = keyboard_rules(keyboard, secondary, switch)
-    if terminal not in ('Keep current', *TERMINALS) or browser not in ('Keep current', *BROWSERS):
+    if terminal not in ('Keep current', *TERMINALS):
         raise ValueError('Unsupported setup selection.')
-    for app in (terminal, browser):
-        if app != 'Keep current' and not shutil.which(app):
-            raise RuntimeError(f'{app} is not installed. Choose an installed app or Keep current.')
+    if terminal != 'Keep current' and not shutil.which(terminal):
+        raise RuntimeError(f'{terminal} is not installed. Choose an installed app or Keep current.')
     paths = [LOCAL / 'input.conf', LOCAL / 'monitor.conf', MANGO / 'bind.conf']
     before = snapshot(paths)
     try:
@@ -445,12 +443,10 @@ def apply_setup(keyboard, layout, scale, terminal, browser, secondary='None', sw
             atomic(paths[1], display_rules(scale))
         elif layout != 'Keep current':
             raise ValueError('Unsupported monitor layout.')
-        if paths[2].exists():
+        if paths[2].exists() and terminal != 'Keep current':
             text = paths[2].read_text()
-            for key, app in [('Return', terminal), ('w', browser)]:
-                if app != 'Keep current':
-                    text = re.sub(r'^bind=SUPER,' + key + r',.*\n?', '', text, flags=re.M)
-                    text += f'\nbind=SUPER,{key},spawn,{app}\n'
+            text = re.sub(r'^bind=SUPER,Return,.*\n?', '', text, flags=re.M)
+            text += f'\nbind=SUPER,Return,spawn,{terminal}\n'
             atomic(paths[2], text)
         check_mango()
         return before

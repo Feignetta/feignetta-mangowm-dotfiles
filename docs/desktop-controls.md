@@ -29,8 +29,8 @@ the profile picture (`~/.face`, also shown on the lock screen). **Appearance**, 
 clock**, **Notifications**, **Keyboard & mouse** and **Lock & idle** edit a draft with a
 live preview; changes apply with **Apply** and **Discard** reverts them. Wallpaper
 rotation, night light and weather apply immediately. **Setup** covers keyboard layouts
-(35 layouts, an optional second layout and its switch shortcut), displays and default
-apps; a 20-second confirmation protects monitor changes. **Health** checks desktop
+(35 layouts, an optional second layout and its switch shortcut), displays and the terminal
+shortcut; a 20-second confirmation protects monitor changes. **Health** checks desktop
 dependencies and offers targeted repairs.
 
 **Open Settings automatically at login** (Setup) saves immediately. Turn it off to stop

@@ -171,7 +171,7 @@ The Quickshell Control Center is the default. When the Waybar fallback is active
 | **Notifications** | Corner, duration, width, images |
 | **Keyboard & mouse** | Pointer size, focus follows mouse, touchpad, key repeat |
 | **Lock & idle** | Lock, screens off and suspend timers |
-| **Setup** | 35 keyboard layouts and an optional second layout with its switch shortcut, display arrangement and scale, default terminal and browser |
+| **Setup** | 35 keyboard layouts and an optional second layout with its switch shortcut, display arrangement and scale, terminal shortcut |
 | **Shortcuts** | Searchable list of the bindings Mango actually loaded |
 | **Health** | Dependency and configuration checks with one-click repairs |
 
@@ -227,7 +227,6 @@ These are the defaults. Existing custom bindings are preserved during configurat
 | Super + F1 | Shortcut guide |
 | Super + Enter | Terminal |
 | Super + E | File manager |
-| Super + W | Selected browser, if enabled |
 | Super + A | Reload the wallpaper color palette |
 | Super + Shift + A / Super + S | Discord / Spotify, if enabled |
 | Super + Ctrl + F | Wallpaper thumbnail grid (Quickshell overlay, Rofi fallback) |
@@ -244,7 +243,7 @@ These are the defaults. Existing custom bindings are preserved during configurat
 | Alt + 1–9 | Move the focused window to a tag |
 | Alt + H/J/K/L | Focus window left/down/up/right (Vim-style) |
 | Alt + Shift + H/J/K/L | Swap focused window left/down/up/right (Vim-style) |
-| Super + Q | Close the focused window |
+| Super + W / Super + Q | Close the focused window |
 | Alt + F | Toggle fullscreen |
 | Alt + A | Toggle floating |
 | Alt + Tab | Window overview |

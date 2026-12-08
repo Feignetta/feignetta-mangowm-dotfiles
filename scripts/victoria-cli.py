@@ -31,7 +31,6 @@ def state(_):
         'switches': list(backend.LAYOUT_SWITCH),
         'keyboard': backend.current_keyboard(),
         'terminals': [t for t in backend.TERMINALS if shutil.which(t)],
-        'browsers': [b for b in backend.BROWSERS if shutil.which(b)],
         'displays': displays,
         'setupComplete': (flags / 'setup-complete').exists(),
         'openAtLogin': not (flags / 'settings-autostart-disabled').exists()
@@ -46,7 +45,7 @@ def save(values):
 
 def setup(choice):
     saved = backend.apply_setup(choice['keyboard'], choice.get('layout', 'Keep current'), float(choice.get('scale', 1)),
-                                choice.get('terminal', 'Keep current'), choice.get('browser', 'Keep current'),
+                                choice.get('terminal', 'Keep current'),
                                 choice.get('secondary', 'None'), choice.get('switch', 'Alt + Shift'))
     if choice.get('layout', 'Keep current') != 'Keep current':
         # Keep the previous files until the user confirms the new monitor layout.

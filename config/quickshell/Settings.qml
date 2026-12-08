@@ -76,7 +76,6 @@ PanelWindow {
         property string layout: "Keep current"
         property real scale: 1
         property string terminal: "Keep current"
-        property string browser: "Keep current"
         property int countdown: 0
         function reset() {
             if (!win.info) return
@@ -87,7 +86,7 @@ PanelWindow {
         function apply() {
             win.say("Applying setup…")
             cli.call("setup", { keyboard: primary, secondary: secondary, switch: switchKey, layout: layout,
-                                scale: scale, terminal: terminal, browser: browser }, r => {
+                                scale: scale, terminal: terminal }, r => {
                 if (!r.ok) { win.say(r.error, true); return }
                 if (r.data.confirmDisplays) { countdown = 20; win.say("Keep the new display layout?") }
                 else win.say("Setup applied. The keyboard layout is active now.")
@@ -812,12 +811,9 @@ PanelWindow {
                 }
             }
             Card {
-                app: win.app; title: "Apps"; icon: "󰀻"; hint: "Super + Enter opens the terminal, Super + W the browser. Only installed apps are listed."
+                app: win.app; title: "Apps"; icon: "󰀻"; hint: "Super + Enter opens the terminal. Only installed apps are listed."
                 SettingRow { app: win.app; label: "Terminal"
                     Choice { options: ["Keep current"].concat(win.info.terminals); value: setup.terminal; onPicked: x => setup.terminal = x }
-                }
-                SettingRow { app: win.app; label: "Browser"
-                    Choice { options: ["Keep current"].concat(win.info.browsers); value: setup.browser; onPicked: x => setup.browser = x }
                 }
             }
             Card {

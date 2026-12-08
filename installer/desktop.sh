@@ -213,15 +213,17 @@ START_SPOTIFY=$START_SPOTIFY
 START_BROWSER=$START_BROWSER
 BROWSER_COMMAND=$BROWSER_COMMAND
 APPS
-sed -i '/^bind=SUPER,w,spawn,/d; /^bind=SUPER,a,spawn,discord/d; /^bind=SUPER+SHIFT,a,spawn,discord/d; /^bind=SUPER,s,spawn,/d' "$CONFIG_DIR/bind.conf"
-[[ -n "$BROWSER_COMMAND" ]] && printf 'bind=SUPER,w,spawn,%s\n' "$BROWSER_COMMAND" >> "$CONFIG_DIR/bind.conf"
+# Super+W closes the focused window. Remove only the old managed browser bind,
+# then add the close action if the configuration has no Super+W binding yet.
+sed -i '/^bind=SUPER,w,spawn,\(helium-browser\|firefox\|brave\)$/d; /^bind=SUPER,a,spawn,discord/d; /^bind=SUPER+SHIFT,a,spawn,discord/d; /^bind=SUPER,s,spawn,/d' "$CONFIG_DIR/bind.conf"
+grep -q '^bind=SUPER,w,' "$CONFIG_DIR/bind.conf" || printf 'bind=SUPER,w,killclient\n' >> "$CONFIG_DIR/bind.conf"
 [[ "$INSTALL_DISCORD" -eq 1 ]] && printf 'bind=SUPER+SHIFT,a,spawn,discord --enable-features=UseOzonePlatform,WebRTCPipeWireCapturer --ozone-platform=wayland\n' >> "$CONFIG_DIR/bind.conf"
 [[ "$INSTALL_SPOTIFY" -eq 1 ]] && printf 'bind=SUPER,s,spawn,spotify\n' >> "$CONFIG_DIR/bind.conf"
 if [[ -n "$BROWSER_DESKTOP" ]] && command -v xdg-settings >/dev/null 2>&1; then
     if [[ -f "/usr/share/applications/$BROWSER_DESKTOP" ]]; then
         xdg-settings set default-web-browser "$BROWSER_DESKTOP" || warn "Set your default browser manually with xdg-settings."
     else
-        warn "Browser desktop entry $BROWSER_DESKTOP not found; SUPER+W is configured, but the system browser default was not changed."
+        warn "Browser desktop entry $BROWSER_DESKTOP not found; the system browser default was not changed."
     fi
 fi
 info "Log out and back in to apply GTK/Qt settings to the whole Mango session."

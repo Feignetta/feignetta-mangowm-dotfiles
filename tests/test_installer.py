@@ -78,6 +78,10 @@ class InstallerTests(unittest.TestCase):
         config.mkdir(parents=True)
         for filename in ('env.conf', 'autostart.sh', 'bind.conf'):
             (config / filename).write_text((ROOT / 'config/mango' / filename).read_text())
+        # Simulate an older install whose Super+W opened the selected browser.
+        binds_path = config / 'bind.conf'
+        binds_path.write_text(binds_path.read_text().replace(
+            'bind=SUPER,w,killclient', 'bind=SUPER,w,spawn,firefox'))
         self.mock('gsettings', 'exit 0')
         self.mock('xdg-settings', 'exit 0')
         backup = self.home / 'backup'; backup.mkdir()
@@ -87,7 +91,8 @@ class InstallerTests(unittest.TestCase):
             values = f'BROWSER_COMMAND={browser}; BROWSER_DESKTOP=""; INSTALL_DISCORD={discord}; INSTALL_SPOTIFY={spotify}; START_DISCORD=0; START_SPOTIFY=0; START_BROWSER=0;\n'
             self.run_bash(prefix + values + block)
             binds = (config / 'bind.conf').read_text()
-            self.assertEqual(binds.count('bind=SUPER,w,spawn,'), int(bool(browser)))
+            self.assertNotIn('bind=SUPER,w,spawn,', binds)
+            self.assertEqual(binds.count('bind=SUPER,w,killclient'), 1)
             self.assertEqual(binds.count('bind=SUPER+SHIFT,a,spawn,'), discord)
             self.assertEqual(binds.count('bind=SUPER,a,spawn,bash'), 1)
             self.assertEqual(binds.count('bind=SUPER,s,spawn,'), spotify)

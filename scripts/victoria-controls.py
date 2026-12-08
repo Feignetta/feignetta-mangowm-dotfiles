@@ -291,9 +291,8 @@ button.suggested-action { background-image: none; box-shadow: none; border: 1px 
             self.wizard.add_named(displays,'Displays')
             apps = self.box(); apps.add_css_class('card')
             self.terminal = self.row(apps,'Terminal shortcut',self.dropdown(['Keep current','kitty','foot']))
-            self.browser = self.row(apps,'Browser shortcut',self.dropdown(['Keep current','firefox','helium-browser','brave']))
             self.setup_profile = self.row(apps,'Appearance',self.dropdown(['Keep current',*backend.PROFILES]))
-            apps.append(Gtk.Label(label='These choices update Super + Enter and Super + W. Applications must already be installed.',wrap=True,xalign=0))
+            apps.append(Gtk.Label(label='This choice updates Super + Enter. Applications must already be installed.',wrap=True,xalign=0))
             self.wizard.add_named(apps,'Applications')
             review = self.box(); review.add_css_class('card'); self.review = Gtk.Label(wrap=True,xalign=0); review.append(self.review)
             self.keep_display = Gtk.Button(label='Keep this display layout'); self.keep_display.set_visible(False)
@@ -308,7 +307,7 @@ button.suggested-action { background-image: none; box-shadow: none; border: 1px 
             if self.pending_display:
                 return
             if self.step == 3 and delta == 1:
-                values = (self.choice(self.keyboard),self.choice(self.layout),float(self.choice(self.scale)),self.choice(self.terminal),self.choice(self.browser))
+                values = (self.choice(self.keyboard),self.choice(self.layout),float(self.choice(self.scale)),self.choice(self.terminal))
                 profile = self.choice(self.setup_profile)
                 def apply():
                     # Display changes are applied last so their confirmation timer starts promptly.
@@ -327,7 +326,7 @@ button.suggested-action { background-image: none; box-shadow: none; border: 1px 
             self.step=max(0,min(3,self.step+delta));self.wizard.set_visible_child_name(self.steps[self.step])
             self.step_label.set_text(f'Step {self.step+1} of 4 · {self.steps[self.step]}')
             self.back.set_sensitive(self.step>0);self.next.set_label('Finish setup' if self.step==3 else 'Next')
-            self.review.set_text(f'Keyboard: {self.choice(self.keyboard)}\nDisplays: {self.choice(self.layout)}\nScale: {self.choice(self.scale)}\nTerminal: {self.choice(self.terminal)}\nBrowser: {self.choice(self.browser)}\nAppearance: {self.choice(self.setup_profile)}\n\nExisting personal settings outside these choices are preserved.')
+            self.review.set_text(f'Keyboard: {self.choice(self.keyboard)}\nDisplays: {self.choice(self.layout)}\nScale: {self.choice(self.scale)}\nTerminal: {self.choice(self.terminal)}\nAppearance: {self.choice(self.setup_profile)}\n\nExisting personal settings outside these choices are preserved.')
 
         def tick_layout(self):
             self.remaining-=1
