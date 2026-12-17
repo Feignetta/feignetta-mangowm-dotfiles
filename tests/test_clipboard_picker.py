@@ -23,7 +23,7 @@ class ClipboardTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):picker.pick()
             self.assertEqual(run.call_count,3)
     def test_binary_and_whitespace_survive_identical_previews(self):
-        for payload in ('  Olá\n\tworld\n\n'.encode(),b'\x89PNG\r\n\x1a\n\x00\xff'):
+        for payload in ('  Hello ✓\n\tworld\n\n'.encode(),b'\x89PNG\r\n\x1a\n\x00\xff'):
             with patch.object(picker.subprocess,'run',side_effect=[result(b'9\tsame\n8\tsame\n'),result(b'1\n'),result(payload),result()]) as run:
                 picker.pick()
                 self.assertEqual(run.call_args_list[2].kwargs['input'],b'8\tsame\n')

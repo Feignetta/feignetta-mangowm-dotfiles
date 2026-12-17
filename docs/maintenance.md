@@ -1,63 +1,63 @@
-# Manutenção e preferências pessoais
+# Maintenance and personal preferences
 
-Mantenha o checkout fora de `~/.config/mango`. Se você clonou diretamente nessa pasta, mova o checkout para `~/src/victoria-mangowm-dotfiles` antes de instalar. Guarde uma cópia das suas alterações primeiro.
+Keep the checkout outside `~/.config/mango`. If you cloned it directly into that folder, move the checkout to `~/src/victoria-mangowm-dotfiles` before installing. Back up your changes first.
 
-## Atualizar apenas os dotfiles
+## Update only the dotfiles
 
-Execute `./install.sh --config-only --dry-run` para ver o plano e `./install.sh --config-only` para aplicar. Cada execução cria um diretório `~/.local/state/victoria/backups/install-*` (ou `$XDG_STATE_HOME/victoria/backups`) antes de alterar as configurações. O caminho é exibido no terminal. O estado do Waypaper em XDG_STATE_HOME também recebe backup.
+Run `./install.sh --config-only --dry-run` to see the plan and `./install.sh --config-only` to apply it. Each run creates a backup directory at `~/.local/state/victoria/backups/install-*` (or `$XDG_STATE_HOME/victoria/backups`) before changing the configuration. The path is printed in the terminal. Waypaper state under XDG_STATE_HOME is also backed up.
 
-O modo copia apenas arquivos necessários à sessão, prepara o hook do Waypaper e gera a paleta se o Matugen ou o Wallust estiver instalado. Não usa sudo, não instala pacotes e não altera serviços ou o gerenciador de login. Se a geração falhar, o comando retorna erro; consulte `~/.cache/wallust/victoria.log` e o backup exibido. Para configurar Materia/Kvantum e dependências, use a instalação completa.
+This mode copies only the files needed for the session, prepares the Waypaper hook, and generates the palette if Matugen or Wallust is installed. It does not use sudo, does not install packages, and does not change services or the login manager. If generation fails, the command returns an error; inspect `~/.cache/wallust/victoria.log` and the displayed backup. To configure Materia/Kvantum and dependencies, use the full installation.
 
-## Onde personalizar
+## Where to customize
 
-| Arquivo instalado | Uso |
+| Installed file | Purpose |
 | --- | --- |
-| `~/.config/mango/local/input.conf` | Teclado e repetição de teclas |
-| `~/.config/mango/local/monitor.conf` | Regras dos seus monitores |
-| `~/.config/mango/local/custom.conf` | Gaps, aparência e outras opções pessoais |
+| `~/.config/mango/local/input.conf` | Keyboard and key repeat |
+| `~/.config/mango/local/monitor.conf` | Your monitor rules |
+| `~/.config/mango/local/custom.conf` | Gaps, appearance and other personal options |
 
-Esses arquivos são preservados nas atualizações. Teclado e customizações gerais são carregados por último; as regras pessoais de monitor são carregadas **antes** das geradas, pois o Mango usa a primeira regra correspondente. O modo de configurações migra teclado e regras pessoais de monitor da instalação anterior quando ainda não existem overrides. O par exato de monitores padrão das versões antigas é substituído pela detecção; regras editadas são mantidas. A instalação completa aplica o teclado escolhido no menu; `custom.conf` continua tendo a palavra final.
+These files are preserved across updates. Keyboard and general customizations load last; personal monitor rules load **before** the generated ones, because Mango uses the first matching rule. Settings mode migrates keyboard and personal monitor rules from the previous installation when overrides do not exist yet. The exact default monitor pair from older versions is replaced by detection; edited rules are kept. Full installation applies the keyboard chosen in the menu; `custom.conf` still has the final say.
 
-No modo de configurações, `apps.conf`, `bind.conf` e `env.conf` existentes também são preservados, e os valores que você alterou diretamente em `config.conf` continuam valendo (inclusive opções que não existem no checkout); novos padrões gerenciados são adicionados ao redor deles. A exceção é `XCURSOR_THEME`, junto das variáveis de idioma: o cursor é alinhado ao tema selecionado e disponível, e `LANG`, `LC_ALL`, `LANGUAGE`, `LC_MESSAGES` e `LC_TIME` são configuradas para inglês com UTF-8. A configuração da Waybar mantém seus módulos, sensores e ações de energia; apenas o nome antigo do script Cava é migrado. Para adotar novos atalhos padrão, compare seu arquivo com `config/mango/bind.conf` no checkout. Kitty, Fastfetch e as ações do wlogout existentes são mantidos. Os estilos gerenciados de menus e Waybar são atualizados; guarde personalizações de estilo no checkout ou no backup antes de atualizar.
+In settings mode, existing `apps.conf`, `bind.conf`, and `env.conf` are also preserved, and values you changed directly in `config.conf` remain in effect (including options that do not exist in the checkout); new managed defaults are added around them. The exception is `XCURSOR_THEME`, along with the language variables: the cursor is aligned with the selected, available theme, and `LANG`, `LC_ALL`, `LANGUAGE`, `LC_MESSAGES`, and `LC_TIME` are set to English with UTF-8. The Waybar configuration keeps your modules, sensors, and power actions; only the old Cava script name is migrated. To adopt new default shortcuts, compare your file with `config/mango/bind.conf` in the checkout. Existing Kitty, Fastfetch, and wlogout actions are kept. Managed menu and Waybar styles are updated; save style customizations in the checkout or a backup before updating.
 
-Não edite arquivos de cores gerados: altere os templates em `config/matugen/templates/` (Matugen) ou `config/wallust/templates/` (fallback) e reinstale as configurações. A paleta é renderizada em uma área temporária e validada antes de substituir os resultados. Rofi, Fuzzel e wlogout usam as cores novas na próxima abertura; Zsh e Fish as aplicam no próximo prompt. Neovim, Yazi, Cava, Btop, Bottom, Tmux e Fastfetch recebem blocos/temas gerenciados, com backup em `~/.local/state/victoria/theme-originals`. O motor é escolhido em **Victoria Settings → Personalize → Color engine**, por `color_backend` em `local/settings.json` ou pela variável `VICTORIA_COLOR_BACKEND`; `auto` prefere Matugen e usa Wallust como reserva.
+Do not edit generated color files: change the templates in `config/matugen/templates/` (Matugen) or `config/wallust/templates/` (fallback) and reinstall the configuration. The palette is rendered to a temporary area and validated before replacing the outputs. Rofi, Fuzzel, and wlogout use the new colors next time they open; Zsh and Fish apply them at the next prompt. Neovim, Yazi, Cava, Btop, Bottom, Tmux, and Fastfetch receive managed blocks/themes, backed up in `~/.local/state/victoria/theme-originals`. The engine is selected in **Victoria Settings → Personalize → Color engine**, via `color_backend` in `local/settings.json`, or via the `VICTORIA_COLOR_BACKEND` environment variable; `auto` prefers Matugen and falls back to Wallust.
 
-## Detecção dos monitores
+## Monitor detection
 
-Na instalação completa e em `--config-only`, `monitor.conf` é gerado a partir de `/sys/class/drm` e dos modos anunciados pelo driver via libdrm. Funciona também pelo TTY, sem sudo, sem abrir uma sessão gráfica e sem alterar o hardware durante a consulta. Quando disponível, usa a resolução preferencial e a maior frequência anunciada nessa resolução. Não cria modos personalizados.
+In full installation and `--config-only`, `monitor.conf` is generated from `/sys/class/drm` and the modes advertised by the driver via libdrm. It also works from the TTY, without sudo, without starting a graphical session, and without changing hardware during the query. When available, it uses the preferred resolution and the highest refresh rate advertised for that resolution. It does not create custom modes.
 
-As telas ficam lado a lado, em escala 1, com coordenadas positivas; a tela interna do notebook vem primeiro, seguida dos conectores em ordem alfabética. A ordem física não pode ser detectada pelo cabo. Para mudar posição, resolução, frequência, rotação ou escala, coloque uma regra completa por tela em `~/.config/mango/local/monitor.conf`. As regras pessoais prevalecem e ficam salvas nas atualizações.
+Screens are placed side by side at scale 1 with positive coordinates; the laptop's internal display comes first, followed by connectors in alphabetical order. Physical order cannot be detected from the cable. To change position, resolution, refresh rate, rotation, or scale, add a complete per-screen rule in `~/.config/mango/local/monitor.conf`. Personal rules take precedence and are preserved across updates.
 
-Para consultar o resultado sem gravar nada:
+To inspect the result without writing anything:
 
 ```bash
 python3 ~/.config/mango/scripts/monitors.py
 ```
 
-Para detectar novamente após trocar os monitores:
+To detect again after changing monitors:
 
 ```bash
 python3 ~/.config/mango/scripts/monitors.py --output ~/.config/mango/monitor.conf
 ```
 
-O comando só substitui arquivos marcados como gerados. Guarde alterações manuais em `local/monitor.conf`; o detector não modifica esse arquivo. Não existe um serviço de detecção contínua.
+The command only replaces files marked as generated. Save manual changes in `local/monitor.conf`; the detector does not modify that file. There is no continuous detection service.
 
-Sem acesso aos modos da GPU, a detecção usa os nomes e tamanhos disponíveis em sysfs para posicionar as telas, deixando o modo/frequência para o Mango. Sem saídas legíveis, mantém o comportamento padrão do compositor. Conectores com nomes repetidos em GPUs diferentes exigem regras manuais. O instalador não muda permissões da GPU para contornar essas limitações.
+Without access to GPU modes, detection uses the names and sizes available in sysfs to position the screens, leaving the mode/refresh rate to Mango. Without readable outputs, it keeps the compositor's default behavior. Connectors with duplicate names on different GPUs require manual rules. The installer does not change GPU permissions to work around these limitations.
 
 ## Cursor
 
-O padrão é `Animated-Mew-Cursor`, incluído e instalado nas duas modalidades. Se o cursor anterior estiver disponível em `themes/`, `~/.local/share/icons`, `~/.icons` ou `/usr/share/icons`, sua seleção é preservada. Um cursor ausente é substituído pelo tema incluído, mantendo `config.conf`, `env.conf` e `autostart.sh` coerentes. A instalação completa também ajusta o cursor nas configurações GTK; o modo de configurações mantém as preferências GTK existentes.
+The default is `Animated-Mew-Cursor`, bundled and installed in both modes. If the previous cursor is available in `themes/`, `~/.local/share/icons`, `~/.icons`, or `/usr/share/icons`, your selection is preserved. A missing cursor is replaced by the bundled theme, keeping `config.conf`, `env.conf`, and `autostart.sh` consistent. Full installation also adjusts the cursor in GTK settings; settings mode keeps existing GTK preferences.
 
-## Diagnóstico e validação
+## Diagnostics and validation
 
-`./install.sh --diagnose` é somente leitura. Retorna 1 se encontrar componentes ausentes, com instruções de correção. Ele verifica arquivos e comandos; não substitui um teste da sessão gráfica.
+`./install.sh --diagnose` is read-only. It returns 1 if components are missing, with instructions to fix them. It checks files and commands; it does not replace a graphical session test.
 
-`python3 -m unittest discover -s tests -v` executa testes isolados, sem instalar pacotes. Os testes com Zsh, Wallust e Matugen reais exigem esses binários; a CI instala os disponíveis. Para validar Mango na sua máquina, use `mango -c ~/.config/mango/config.conf -p` antes de reiniciar a sessão.
+`python3 -m unittest discover -s tests -v` runs isolated tests without installing packages. Tests using real Zsh, Wallust, and Matugen require those binaries; CI installs the ones available. To validate Mango on your machine, run `mango -c ~/.config/mango/config.conf -p` before restarting the session.
 
-## Melhorias futuras opcionais
+## Optional future improvements
 
-- Menu para restaurar um backup escolhido, mostrando antes os arquivos afetados.
-- Perfis leve/completo para máquinas com diferentes recursos.
-- Galeria de capturas reais com diferentes wallpapers para comparar as paletas.
+- A menu to restore a chosen backup, showing the affected files first.
+- Light/full profiles for machines with different resources.
+- A gallery of real screenshots with different wallpapers to compare palettes.
 
-Essas ideias não foram ativadas; podem ser avaliadas separadamente depois de testar esta versão.
+These ideas are not enabled; they can be evaluated separately after testing this version.

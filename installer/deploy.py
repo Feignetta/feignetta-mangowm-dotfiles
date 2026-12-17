@@ -134,7 +134,7 @@ def stage(target, config_only=False):
     old_autostart = MANGO / 'autostart.sh'
     personal = local / 'autostart.sh'
     if old_autostart.exists() and not personal.exists():
-        marker = '# Preferências pessoais preservadas na atualização.'
+        marker = '# Personal preferences preserved across updates.'
         text = old_autostart.read_text()
         if marker in text:
             tail = text.split(marker, 1)[1].split('# Show guided setup', 1)[0]

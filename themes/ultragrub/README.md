@@ -1,6 +1,6 @@
 ## ULTRAKILL GRUB theme
 
-Supported languages: Chinese (simplified), Chinese (traditional), English, French, German, Hungarian, Italian, Korean, Latvian, Norwegian, Polish, Portuguese, Russian, Rusyn, Spanish, Turkish, Ukrainian
+Language: English
 
 ![ultragrub](./ultragrub.gif)
 
@@ -31,24 +31,6 @@ Supported languages: Chinese (simplified), Chinese (traditional), English, Frenc
   ```sh
   wget -O - https://github.com/YouStones/ultrakill-grub-theme/raw/main/install.sh | bash
   ```
-
-<br>
-
-You can use `--lang` option to select language and disable interactive language selection, e.g.:
-
-```sh
-bash /tmp/install.sh --lang German
-```
-
-or
-
-```sh
-wget -O- https://github.com/Youstones/ultrakill-grub-theme/raw/main/install.sh | bash -s -- --lang Korean
-```
-
-<br>
-
-Full list of languages see in `INSTALLER_LANGS` variable in [install.sh](install.sh)
 
 ---
 

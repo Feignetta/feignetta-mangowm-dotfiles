@@ -638,7 +638,7 @@ PanelWindow {
                     Field {
                         Layout.fillWidth: true
                         text: win.app.weatherCity
-                        placeholderText: "City, e.g. São Paulo (empty = guess from your IP)"
+                        placeholderText: "City, e.g. London (empty = guess from your IP)"
                         onEditingFinished: if (text !== win.app.weatherCity) win.app.setQuick("weatherCity", text.trim())
                     }
                     Button { text: "󰑓"; tip: "Refresh now"; onClicked: win.app.refreshWeather() }

@@ -52,7 +52,7 @@ class DeploymentTests(unittest.TestCase):
                                          'bind=SUPER,x,spawn,rofi -show run -theme /tmp/custom.rasi\n'
                                          'bind=SUPER,Escape,spawn,wlogout -p layer-shell\n'
                                          'bind=SUPER+CTRL,f,togglefakefullscreen\n')
-        (mango / 'autostart.sh').write_text('#!/bin/sh\n# Preferências pessoais preservadas na atualização.\nexample-personal-command &\n# Show guided setup\npython3 victoria-controls.py --first-run &\n')
+        (mango / 'autostart.sh').write_text('#!/bin/sh\n# Personal preferences preserved across updates.\nexample-personal-command &\n# Show guided setup\npython3 victoria-controls.py --first-run &\n')
         (mango / 'rule.conf').write_text('# personal rules\n'
                                          'window_rule=tags:1,app_id:discord\n'
                                          'window_rule=tags:4,app_id:personal-app\n')

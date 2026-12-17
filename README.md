@@ -417,7 +417,7 @@ git diff --check
 
 Tests use temporary directories rather than the real home configuration. Pillow is needed for cursor tests; the Zsh, Wallust and Matugen checks use those binaries when installed. GitHub Actions installs these test dependencies and runs the suite on pushes and pull requests. Full installation and graphical behavior still require testing on real hardware.
 
-Further reading: [Desktop controls](docs/desktop-controls.md) · [Project layout](docs/project-layout.md) · [Maintenance guide, in Portuguese](docs/maintenance.md).
+Further reading: [Desktop controls](docs/desktop-controls.md) · [Project layout](docs/project-layout.md) · [Maintenance guide](docs/maintenance.md).
 
 ## Credits
 
