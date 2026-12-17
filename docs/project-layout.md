@@ -13,6 +13,7 @@ changes system services; use full installation on a fresh machine.
 | `config/waybar/` | `~/.config/mango/waybar/` |
 | `config/hyprlock/hyprlock.conf` | `~/.config/mango/config/hyprlock/hyprlock.conf` |
 | `config/{rofi,swaync,wlogout,matugen,wallust,zsh,yazi,qt5ct,qt6ct,...}/` | Mango templates; the installer/hooks activate app configurations |
+| `config/nvim/`, `config/tmux/` | Seeded to `~/.config/nvim/` and `~/.config/tmux/` on first install; existing personal configs are preserved |
 | `scripts/` | `~/.config/mango/scripts/` |
 | `themes/`, `wallpapers/` | Bundled assets, deployed by the installer |
 | `installer/` | Package selection, deployment and desktop integration |

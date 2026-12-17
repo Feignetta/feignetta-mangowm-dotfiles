@@ -287,7 +287,7 @@ mkdir -p "$BACKUP_ROOT"
 BACKUP_DIR="$(mktemp -d "$BACKUP_ROOT/install-XXXXXXXX")"
 for relative in .config/mango .config/wlogout .config/xdg-desktop-portal \
     .config/swaync .config/matugen .config/wallust .config/waypaper .config/gtk-3.0 .config/gtk-4.0 \
-    .config/fastfetch .config/zsh .config/yazi .config/cava .config/btop .config/bottom .config/tmux \
+    .config/fastfetch .config/zsh .config/yazi .config/cava .config/btop .config/bottom .config/nvim .config/tmux \
     .config/kitty .config/Kvantum .config/qt5ct .config/qt6ct .zshrc .p10k.zsh \
     .config/environment.d .config/mimeapps.list .local/share/applications/mimeapps.list \
     .local/share/applications/victoria.desktop .local/share/applications/victoria-shortcuts.desktop \

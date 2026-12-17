@@ -364,6 +364,38 @@ ZSH_BEGIN = '# BEGIN VICTORIA ZSH'
 ZSH_END = '# END VICTORIA ZSH'
 
 
+def seed_app_config(name):
+    """Seed bundled terminal app defaults without replacing personal configs."""
+    source = MANGO / 'config' / name
+    destination = CONFIG / name
+    if not source.is_dir() or destination.is_symlink() or (destination.exists() and not destination.is_dir()):
+        return
+    if name == 'nvim':
+        if (destination / 'init.lua').is_file():
+            return
+    elif name == 'tmux':
+        # Keep a legacy ~/.tmux.conf authoritative, as the palette hook does.
+        if (destination / 'tmux.conf').is_file() or (HOME / '.tmux.conf').is_file():
+            return
+    else:
+        return
+    for path in sorted(source.rglob('*')):
+        relative = path.relative_to(source)
+        if any(part in ('.git', '__pycache__') for part in relative.parts):
+            continue
+        target = destination / relative
+        if path.is_dir() and not path.is_symlink():
+            target.mkdir(parents=True, exist_ok=True)
+            continue
+        if target.exists() or target.is_symlink():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_symlink():
+            target.symlink_to(os.readlink(path))
+        else:
+            shutil.copy2(path, target)
+
+
 def manage_zsh():
     """Deploy the managed Zsh/P10k files and preserve an existing ~/.zshrc."""
     source = MANGO / 'config/zsh'
@@ -439,6 +471,8 @@ def setup():
     for snippet in sorted((MANGO / 'config/fish/conf.d').glob('victoria-*.fish')):
         atomic_write(CONFIG / 'fish/conf.d' / snippet.name, snippet.read_text())
     manage_zsh()
+    for name in ('nvim', 'tmux'):
+        seed_app_config(name)
     # Config-only installs preserve an existing kitty.conf. Move its explicit
     # Fish shell to Zsh once Zsh is available, rather than leaving kitty on the
     # removed shell after the login shell changes.

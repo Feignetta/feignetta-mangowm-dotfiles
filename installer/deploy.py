@@ -21,6 +21,7 @@ MAPPING = {
     'config/quickshell': 'quickshell', 'config/hyprquickpaper': 'hyprquickpaper', 'config/mango': '.', 'config/hyprlock': 'config/hyprlock', 'config/swaync': 'config/swaync', 'config/waybar': 'waybar', 'scripts': 'scripts',
     'wallpapers': 'wallpaper', 'config/wallust': 'config/wallust', 'config/matugen': 'config/matugen',
     'config/zsh': 'config/zsh', 'config/yazi': 'config/yazi',
+    'config/nvim': 'config/nvim', 'config/tmux': 'config/tmux',
     'config/qt5ct': 'config/qt5ct', 'config/qt6ct': 'config/qt6ct',
     'config/fish': 'config/fish', 'config/rofi': 'config/rofi',
     'config/fuzzel/fuzzel.ini': 'config/fuzzel.ini', 'config/wlogout': 'config/wlogout',
@@ -188,7 +189,7 @@ def install():
         backup = Path(tempfile.mkdtemp(prefix='install-', dir=backup_root))
         for name in ('mango', 'matugen', 'wallust', 'waypaper', 'zsh', 'wlogout', 'kitty',
                      'fastfetch', 'swaync', 'gtk-3.0', 'gtk-4.0', 'Kvantum', 'qt5ct', 'qt6ct',
-                     'yazi', 'cava', 'btop', 'bottom', 'tmux'):
+                     'yazi', 'cava', 'btop', 'bottom', 'nvim', 'tmux'):
             source = CONFIG / name
             if source.exists():
                 shutil.copytree(source, backup / '.config' / name, symlinks=True)

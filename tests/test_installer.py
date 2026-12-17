@@ -64,6 +64,9 @@ class InstallerTests(unittest.TestCase):
         kitty.mkdir(parents=True)
         (kitty / 'kitty.conf').write_text('my settings')
         (kitty / 'link').symlink_to('kitty.conf')
+        nvim = self.home / '.config/nvim'
+        nvim.mkdir(parents=True)
+        (nvim / 'init.lua').write_text('-- personal nvim settings')
         block = section('# Back up every user', '# ---------- where are the dotfiles')
         # The marker splits a prose comment, so resume at the first statement.
         block = block[block.index('BACKUP_ROOT='):]
@@ -71,6 +74,7 @@ class InstallerTests(unittest.TestCase):
         backup = Path(result.stdout)
         self.assertEqual((backup / '.config/kitty/kitty.conf').read_text(), 'my settings')
         self.assertTrue((backup / '.config/kitty/link').is_symlink())
+        self.assertEqual((backup / '.config/nvim/init.lua').read_text(), '-- personal nvim settings')
         self.assertEqual((kitty / 'kitty.conf').read_text(), 'my settings')
 
     def test_qt_theme_and_repeated_app_configuration(self):

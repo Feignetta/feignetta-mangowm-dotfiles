@@ -62,7 +62,7 @@ class DeploymentTests(unittest.TestCase):
             '"modules-right":["network","clock"],'
             '"network":{"format-wifi":"old","format-ethernet":"old",'
             '"format-disconnected":"old","interval":60}}')
-        for _ in range(2):
+        for run in range(2):
             result = self.run_install('--config-only')
             self.assertEqual(result.returncode, 0, result.stderr)
             environment = (mango / 'env.conf').read_text()
@@ -120,11 +120,29 @@ class DeploymentTests(unittest.TestCase):
                 self.assertIn(f'session-controls.py {action}', wlogout)
                 self.assertNotIn(f'loginctl {action}', wlogout)
                 self.assertNotIn(f'systemctl {action}', wlogout)
+            self.assertTrue((mango / 'config/nvim/init.lua').is_file())
+            nvim_init = self.home / '.config/nvim/init.lua'
+            tmux_conf = self.home / '.config/tmux/tmux.conf'
+            if run == 0:
+                self.assertEqual(nvim_init.read_text(), (ROOT / 'config/nvim/init.lua').read_text())
+                self.assertTrue((self.home / '.config/nvim/lua/config/options.lua').is_file())
+                self.assertTrue((self.home / '.config/tmux/plugins/tpm/tpm').is_file())
+                self.assertEqual(tmux_conf.read_text(), (ROOT / 'config/tmux/tmux.conf').read_text())
+                nvim_init.write_text('-- personal nvim config\n')
+                tmux_conf.write_text(tmux_conf.read_text() + '\n# personal tmux setting\n')
+            else:
+                self.assertEqual(nvim_init.read_text(), '-- personal nvim config\n')
+                self.assertIn('# personal tmux setting', tmux_conf.read_text())
+            self.assertIn('BEGIN VICTORIA PALETTE', tmux_conf.read_text())
+            self.assertTrue((self.home / '.config/tmux/victoria-colors.conf').is_file())
+            self.assertTrue((self.home / '.config/nvim/colors/victoria.lua').is_file())
             (mango / 'local/custom.conf').write_text('gap_outer_horizontal=17\n')
         self.assertEqual((mango / 'local/custom.conf').read_text(), 'gap_outer_horizontal=17\n')
         backups = list((self.home / 'state/victoria/backups').glob('install-*'))
         self.assertEqual(len(backups), 2)
         self.assertTrue(any((b / '.config/mango/config.conf').read_text().startswith('xkb_rules_layout=br') for b in backups))
+        self.assertTrue(any((b / '.config/nvim/init.lua').is_file() and
+                            (b / '.config/tmux/tmux.conf').is_file() for b in backups))
         notifications = json.loads((self.home / '.config/swaync/config.json').read_text())
         self.assertIn('MON TUE', notifications['widget-config']['label#calendar']['text'])
         self.assertNotIn('/home/julia', json.dumps(notifications))
